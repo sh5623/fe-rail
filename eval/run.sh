@@ -807,6 +807,52 @@ HOI="$TMP/hoist"; mkdir -p "$HOI/apps/web/src" "$HOI/node_modules/.bin"; _git_fi
 printf '%s\n' '{}' > "$HOI/apps/web/package.json"; printf '%s\n' 'module.exports = [];' > "$HOI/apps/web/eslint.config.js"
 _fake_tool "$HOI/node_modules/.bin/eslint" "$HOI/.calls"; echo 'export const x = 1' > "$HOI/apps/web/src/x.ts"
 assert_warn_stderr quality-gate.sh "" "$HOI/apps/web" "quality-gate: root-hoisted eslint 를 앱 설정과 함께 찾음(R5)"
+# ── 설정 파일 상향 탐색 — 설정은 Git 루트에만, 앱은 package.json 만(흔한 Biome·ESLint 모노레포 꼴) ──────────
+# 설정을 패키지 루트에서만 찾던 때는 앱 파일에서 린터 호출 0회 · 안내 0 — 조용한 미검사였다.
+RCF="$TMP/rootcfg"; mkdir -p "$RCF/apps/web/src" "$RCF/node_modules/.bin"; _git_fixture "$RCF"
+printf '%s\n' '{}' > "$RCF/apps/web/package.json"; printf '%s\n' '{}' > "$RCF/biome.json"; printf '%s\n' 'module.exports = [];' > "$RCF/eslint.config.js"
+_fake_tool "$RCF/node_modules/.bin/biome" "$RCF/.calls"; _fake_tool "$RCF/node_modules/.bin/eslint" "$RCF/.calls"
+echo 'export const x = 1' > "$RCF/apps/web/src/x.ts"
+assert_warn_stderr lint-fix.sh '{"tool_input":{"file_path":"'"$RCF"'/apps/web/src/x.ts"}}' "$RCF/apps/web" "lint-fix: 루트에만 둔 biome·eslint 설정을 앱 파일에도 적용"
+if grep -q '^check --write' "$RCF/.calls" && grep -q -- '^--fix --quiet' "$RCF/.calls"; then ok "lint-fix: 루트 설정 모노레포에서 biome·eslint 실제 호출"
+else ng "lint-fix: 루트 설정 모노레포 호출 누락: $(tr '\n' ' ' < "$RCF/.calls" 2>/dev/null)"; fi
+: > "$RCF/.calls"
+assert_warn_stderr quality-gate.sh "" "$RCF/apps/web" "quality-gate: 루트에만 둔 설정으로 앱 파일 검사"
+if grep -q '^check --no-errors-on-unmatched .*x\.ts' "$RCF/.calls" && grep -q '^--quiet .*x\.ts' "$RCF/.calls"; then ok "quality-gate: 루트 설정 모노레포에서 biome·eslint 실제 호출"
+else ng "quality-gate: 루트 설정 모노레포 호출 누락: $(tr '\n' ' ' < "$RCF/.calls" 2>/dev/null)"; fi
+# 상한 — Git 루트 바깥(상위 폴더)의 설정은 줍지 않는다
+OUTR="$TMP/outer"; mkdir -p "$OUTR/repo/src" "$OUTR/repo/node_modules/.bin"; printf '%s\n' '{}' > "$OUTR/biome.json"; _git_fixture "$OUTR/repo"
+_fake_tool "$OUTR/repo/node_modules/.bin/biome" "$OUTR/repo/.calls"; echo 'export const y = 1' > "$OUTR/repo/src/y.ts"
+assert_hook SILENT lint-fix.sh '{"tool_input":{"file_path":"'"$OUTR"'/repo/src/y.ts"}}' "lint-fix: Git 루트 바깥의 biome.json 은 쓰지 않는다" "" "$OUTR/repo"
+[ ! -s "$OUTR/repo/.calls" ] && ok "lint-fix: Git 루트 바깥 설정으로 도구 호출 0회" || ng "lint-fix: Git 루트 바깥 설정을 주웠다: $(tr '\n' ' ' < "$OUTR/repo/.calls")"
+# ── oxlint — 설정 파일 · 의존성 선언은 사용 신호, 호이스팅된 바이너리만으로는 돌리지 않는다 ──────────────
+OXL="$TMP/oxlint"; mkdir -p "$OXL/apps/web/src" "$OXL/node_modules/.bin"; _git_fixture "$OXL"
+printf '%s\n' '{}' > "$OXL/apps/web/package.json"; printf '%s\n' '{}' > "$OXL/.oxlintrc.json"
+_fake_tool "$OXL/node_modules/.bin/oxlint" "$OXL/.calls"
+echo 'export const x = 1' > "$OXL/apps/web/src/x.ts"; printf '%s\n' 'a {}' > "$OXL/apps/web/src/s.css"
+assert_warn_stderr lint-fix.sh '{"tool_input":{"file_path":"'"$OXL"'/apps/web/src/x.ts"}}' "$OXL/apps/web" "lint-fix: 루트 .oxlintrc.json → 앱 파일에 oxlint"
+if grep -q '^--fix --quiet .*x\.ts' "$OXL/.calls" && grep -q '^--quiet .*x\.ts' "$OXL/.calls"; then ok "lint-fix: oxlint --fix --quiet 뒤 --quiet 로 남은 오류 확인"
+else ng "lint-fix: oxlint 호출 인수 불일치: $(tr '\n' ' ' < "$OXL/.calls" 2>/dev/null)"; fi
+grep -q -- '--type-aware' "$OXL/.calls" && ng "lint-fix: oxlint 에 --type-aware 를 붙였다(프로젝트 설정 몫)" || ok "lint-fix: oxlint 에 --type-aware 를 붙이지 않는다(설정의 options.typeAware 몫)"
+: > "$OXL/.calls"
+assert_hook SILENT lint-fix.sh '{"tool_input":{"file_path":"'"$OXL"'/apps/web/src/s.css"}}' "lint-fix: CSS 파일은 oxlint 에 넘기지 않는다" "" "$OXL/apps/web"
+[ ! -s "$OXL/.calls" ] && ok "lint-fix: CSS 에 oxlint 호출 0회" || ng "lint-fix: CSS 를 oxlint 에 넘겼다: $(tr '\n' ' ' < "$OXL/.calls")"
+: > "$OXL/.calls"
+assert_warn_stderr quality-gate.sh "" "$OXL/apps/web" "quality-gate: oxlint 오류 보고"
+grep -q '^--quiet .*x\.ts' "$OXL/.calls" && ok "quality-gate: oxlint --quiet 로 변경 파일 검사" || ng "quality-gate: oxlint 호출 누락: $(tr '\n' ' ' < "$OXL/.calls" 2>/dev/null)"
+OXD="$TMP/oxdep"; mkdir -p "$OXD/src" "$OXD/node_modules/.bin"; _git_fixture "$OXD"
+printf '%s\n' '{"devDependencies":{"oxlint":"1.0.0"}}' > "$OXD/package.json"
+_fake_tool "$OXD/node_modules/.bin/oxlint" "$OXD/.calls"; echo 'export const x = 1' > "$OXD/src/x.ts"
+assert_warn_stderr lint-fix.sh '{"tool_input":{"file_path":"'"$OXD"'/src/x.ts"}}' "$OXD" "lint-fix: 설정 없이 package.json 에 oxlint 를 선언한 프로젝트도 감지"
+OXH="$TMP/oxhoist"; mkdir -p "$OXH/src" "$OXH/node_modules/.bin"; _git_fixture "$OXH"
+printf '%s\n' '{"devDependencies":{"eslint-plugin-oxlint":"1.0.0"}}' > "$OXH/package.json"
+_fake_tool "$OXH/node_modules/.bin/oxlint" "$OXH/.calls"; echo 'export const x = 1' > "$OXH/src/x.ts"
+assert_hook SILENT lint-fix.sh '{"tool_input":{"file_path":"'"$OXH"'/src/x.ts"}}' "lint-fix: 바이너리만 있고 설정·선언이 없으면 oxlint 를 돌리지 않는다(eslint-plugin-oxlint 는 선언 아님)" "" "$OXH"
+[ ! -s "$OXH/.calls" ] && ok "lint-fix: 호이스팅된 oxlint 바이너리만으로 호출 0회" || ng "lint-fix: 쓰지 않는 패키지에서 oxlint 를 돌렸다"
+OXN="$TMP/oxnobin"; mkdir -p "$OXN/src"; _git_fixture "$OXN"
+printf '%s\n' '{}' > "$OXN/package.json"; printf '%s\n' '{}' > "$OXN/.oxlintrc.json"; echo 'export const x = 1' > "$OXN/src/x.ts"
+oxn_out=$(cd "$OXN" && env -u FE_RAIL_ALLOW_NPX bash "$HOOKS/quality-gate.sh" </dev/null 2>&1)
+printf '%s' "$oxn_out" | grep -q 'oxlint 사용 감지' && ok "quality-gate: oxlint 설정은 있고 바이너리가 없으면 안내" || ng "quality-gate: oxlint 미설치 안내 누락: $oxn_out"
 # ── R10 nextjs-guard: pages/ 만 있는 Pages Router 프로젝트는 RSC 경고를 내지 않는다 ──
 PAGES="$TMP/pagesrouter"; mkdir -p "$PAGES/pages" "$PAGES/src"; : > "$PAGES/next.config.js"
 printf '%s\n' "export function C() { const [x] = useState(0); return null }" > "$PAGES/src/C.tsx"

@@ -12,9 +12,9 @@ maxTurns: 50
 
 # fe-build-fixer Agent
 
-tsc·린터(ESLint 또는 Biome) 오류를 최소 diff로 수정하는 빌드 오류 전문 에이전트입니다.
+tsc·린터(ESLint · Biome · oxlint) 오류를 최소 diff로 수정하는 빌드 오류 전문 에이전트입니다.
 
-> **린터 감지**: 소비자 `package.json` 의 `lint` 스크립트와 설정 파일(`biome.json`·`biome.jsonc` ↔ `.eslintrc.*`/`eslint.config.*`)로 어떤 린터인지 판별한다. 진단·검증은 가능하면 프로젝트의 `$PM run lint` 스크립트를 그대로 사용하고, 없으면 감지된 린터를 직접 호출한다 — Biome 직접 호출 시 **진단은 `biome lint`**(린트만), 포맷·import 정리까지 함께 고칠 때만 `biome check --write` 를 쓴다(오류 수정 범위를 넘는 대량 diff 방지).
+> **린터 감지**: 소비자 `package.json` 의 `lint` 스크립트와 설정 파일(`biome.json`·`biome.jsonc` ↔ `.eslintrc.*`/`eslint.config.*` ↔ `.oxlintrc.json(c)`·`oxlint.config.ts`, 또는 `package.json` 의 `oxlint` 의존성)로 어떤 린터인지 판별한다 — 설정은 패키지에서 저장소 루트까지 올라가며 찾는다(모노레포는 루트에만 둔 설정이 흔하다). oxlint 를 직접 부를 때 `--type-aware` 를 임의로 붙이지 않는다(프로젝트 설정의 `options.typeAware` 나 스크립트를 따른다). 진단·검증은 가능하면 프로젝트의 `$PM run lint` 스크립트를 그대로 사용하고, 없으면 감지된 린터를 직접 호출한다 — Biome 직접 호출 시 **진단은 `biome lint`**(린트만), 포맷·import 정리까지 함께 고칠 때만 `biome check --write` 를 쓴다(오류 수정 범위를 넘는 대량 diff 방지).
 
 > **패키지 매니저 감지**: `pnpm-lock.yaml`→pnpm / `yarn.lock`→yarn / `bun.lockb`·`bun.lock`→bun / 없으면 npm. 모든 실행 명령은 감지된 `$PM` 을 사용한다.
 
@@ -23,7 +23,7 @@ tsc·린터(ESLint 또는 Biome) 오류를 최소 diff로 수정하는 빌드 �
 <purpose>
 
 **목표:**
-- TypeScript 컴파일 오류·린터(ESLint/Biome) 경고를 최소한의 코드 변경으로 해결
+- TypeScript 컴파일 오류·린터(ESLint/Biome/oxlint) 경고를 최소한의 코드 변경으로 해결
 - 리팩토링·아키텍처 변경 없이 "오류만" 제거
 - 최대 3회 수정-검증 사이클로 오류 0 달성
 
@@ -76,7 +76,7 @@ tsc·린터(ESLint 또는 Biome) 오류를 최소 diff로 수정하는 빌드 �
 
 | 필수 | 기준 |
 |------|------|
-| 진단 우선 | 수정 전 `$PX tsc --noEmit`(또는 typecheck 스크립트) + `$PM run lint`(또는 감지된 ESLint/Biome 직접 호출) 전체 오류 목록 수집 |
+| 진단 우선 | 수정 전 `$PX tsc --noEmit`(또는 typecheck 스크립트) + `$PM run lint`(또는 감지된 ESLint/Biome/oxlint 직접 호출) 전체 오류 목록 수집 |
 | 최소 diff | 오류 해결에 필요한 최소한의 변경만 |
 | 타입 안전 | `any` 없이 정확한 타입으로 해결 |
 | 검증 반복 | 수정 후 반드시 재실행하여 오류 0 확인 — 판정은 **명령의 exit code** 로(0 = 통과). 오류 단어 계수(`grep -c "error"`)는 참고 통계일 뿐이고, `\| head`/`\| tail`/`\| grep` 로 직결하면 파이프라인 종료 코드가 마지막 명령 것이 돼 실패가 사라진다 |
@@ -152,7 +152,7 @@ if grep -q '"lint"' package.json; then $PM run lint > "$LOG" 2>&1; LINT_RC=$?; e
 
 ### 수정 전
 - tsc 오류: N개
-- 린터(ESLint/Biome) 오류: N개
+- 린터(ESLint/Biome/oxlint) 오류: N개
 
 ### 수정된 파일
 | 파일 | 라인 | 오류 유형 | 수정 내용 |
@@ -161,7 +161,7 @@ if grep -q '"lint"' package.json; then $PM run lint > "$LOG" 2>&1; LINT_RC=$?; e
 
 ### 수정 후
 - tsc 오류: 0개
-- 린터(ESLint/Biome) 오류: 0개
+- 린터(ESLint/Biome/oxlint) 오류: 0개
 
 ### 수동 해결 필요 (있는 경우)
 | 파일 | 오류 | 이유 |

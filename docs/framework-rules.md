@@ -542,7 +542,7 @@ import heroImage from '@/assets/hero.webp'
 > shadcn CLI(`npx shadcn add ...`)는 `components.json` 의 alias(`@/components` 등)를 실제 경로로 풀 때 **루트 `tsconfig.json` 의 `compilerOptions.paths` 를 읽고, `references` 로 연결된 `tsconfig.app.json` 까지 따라가지 않는다.** Vite `react-ts` 템플릿의 루트 tsconfig 는 `files: []` + `references` 만 있고 `paths` 가 없어, CLI 가 alias 를 못 풀고 **literal `@/` 폴더**(`./@/components/ui/...`)에 파일을 생성한다.
 
 ```jsonc
-// ✅ 루트 tsconfig.json — shadcn 리졸버가 읽도록 baseUrl + paths 추가
+// ✅ 루트 tsconfig.json — shadcn 리졸버가 읽도록 paths 추가 (baseUrl 은 넣지 않는다 — 아래 인용)
 //    (files: [] 라 실제 컴파일엔 영향 없음 — 순전히 CLI 의 alias 해석용)
 {
   "files": [],
@@ -551,13 +551,14 @@ import heroImage from '@/assets/hero.webp'
     { "path": "./tsconfig.node.json" }
   ],
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": { "@/*": ["./src/*"] }
   }
 }
 
 // ❌ 루트엔 references 만, paths 는 tsconfig.app.json 에만 → CLI 가 @/ 못 풀고 literal @ 폴더 생성
 ```
+
+> **`baseUrl` 은 넣지 않는다.** `paths` 는 TypeScript 4.1 부터 `baseUrl` 없이 그 tsconfig 파일 위치를 기준으로 풀리고, shadcn CLI 의 리졸버(`tsconfig-paths`)도 `baseUrl` 이 없으면 tsconfig 폴더를 기준으로 쓴다. 반대로 `baseUrl` 은 TypeScript 6 에서 사용 중단 오류(`TS5101` — `ignoreDeprecations` 없이는 타입체크 실패), 7 에서 제거 오류(`TS5102`)가 된다. 이미 있는 `baseUrl` 을 지울 때는 `paths` 값을 `./` 로 시작하게 고치고(아니면 `TS5090`), `baseUrl` 로 `src/components/x` 같은 맨 경로 import 를 풀던 프로젝트는 `paths` 에 `"*": ["./*"]` 를 더한다.
 
 ```typescript
 // ✅ @/ → ./src 매핑은 세 곳이 모두 정렬되어야 일관 (shadcn 공식 vite 가이드 기준)

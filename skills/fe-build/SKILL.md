@@ -41,7 +41,7 @@ allowed-tools:
 | 테스트 코드 생성 (BDD/TDD) | `fe-test-author` — 시나리오 도출 + 파일 작성 |
 | 기존 결함을 고치며 회귀 테스트 작성 | `fe-test-author` `regression` 모드 — 수정 전 코드에서 실제로 실패하는지 실행기(`fe-rail verify-test`)로 확인. 위임 시 이 스킬의 base directory 기준 `../../docs/test-verify.md` 절대경로를 넘긴다 |
 | 제품 코드를 고쳤는데 기존 테스트가 이미 그 동작을 지킴(테스트 수정 없음) | 직접 — 그 케이스를 `--test` 로 지정해 `fe-rail verify-test base --only <소스>`(결함 수정) 또는 `mutate`(새 기능 · 섞인 수정)로 깨뜨려 보고, 끝에 `fe-rail verify-test report` 줄을 보고에 싣는다(같은 문서 §10). 종료 훅이 이 확인이 없으면 한 번 막는다 |
-| tsc·린터(ESLint/Biome) 오류 수정 | `fe-build-fixer` — 최소 diff 오류 제거 |
+| tsc·린터(ESLint/Biome/oxlint) 오류 수정 | `fe-build-fixer` — 최소 diff 오류 제거 |
 
 ### Phase 2 — 구현 순서
 기본 순서다. Phase 1 ③ 의 모범 파일이 다른 순서를 쓰거나 프로젝트가 테스트를 먼저 쓰면(TDD — `fe-test-author` 의 Red-Green) 그것을 따른다:
@@ -106,7 +106,7 @@ function CampaignList() {
 - 설계 선택이 열려 있을 때(시안도 기존 패턴도 없는 새 UI)만 변형을 2개 이상 먼저 제안한다 — 시안이 확정됐거나 레포의 기존 패턴을 따르는 작업이면 생략
 - **화면 충실도 존중** — feature.md 「화면 흐름」의 등급을 따른다. 와이어프레임/스케치면 배치·구조만 재현하고 색·타이포·간격은 디자인 토큰/시스템 기본값으로(시안에 없는 수치 임의 생성 금지). 고증 시안이면 fe-vision 추출값으로 충실 재현
 - 폰트는 프로젝트 DESIGN.md 의 결정을 따른다 (system 폰트 스택을 의도적으로 채택했으면 허용). Next.js 는 next/font 로딩 권장
-- shadcn/ui 컴포넌트 우선 활용 — **Vite + shadcn 이면 CLI 실행 전 루트 `tsconfig.json` 에 `baseUrl`+`paths`(`@/*`→`./src/*`) 확인**. 없으면 CLI 가 alias 를 못 풀어 literal `@` 폴더 생성(`paths` 가 `tsconfig.app.json` 에만 있는 게 흔한 원인)
+- shadcn/ui 컴포넌트 우선 활용 — **Vite + shadcn 이면 CLI 실행 전 루트 `tsconfig.json` 에 `paths`(`@/*`→`./src/*`) 확인** — `baseUrl` 은 넣지 않는다(TS 6 사용 중단 오류 · TS 7 제거 · framework-rules «shadcn/ui CLI — alias 해석»). 없으면 CLI 가 alias 를 못 풀어 literal `@` 폴더 생성(`paths` 가 `tsconfig.app.json` 에만 있는 게 흔한 원인)
 - Tailwind 조건부 클래스는 `cn()` (clsx + tailwind-merge) 사용 — 문자열 직접 조합 금지
 - 변수 보간 클래스(`` `bg-${color}-500` ``) 금지 — 정적 매핑 사용
 

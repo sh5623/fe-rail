@@ -110,7 +110,7 @@ BASE=${BASE:-$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null | s
 <!-- feature.md '완료 기준'을 1차 소스로. 자동 실행 항목은 호출자가 넘긴 «검증 결과 객체» 의 status/exit_code 로 [x]/[ ] 표기 —
      객체가 없거나 대상 리비전이 HEAD 와 다르면 [x] 를 쓰지 않고 "미검증(사유)" 로 적는다. 통과로 위장 금지 -->
 - [ ] 타입 체크 통과 (typecheck / tsc --noEmit) — exit 0 @ <SHA>
-- [ ] 린트 통과 (eslint/biome) — exit 0 @ <SHA>
+- [ ] 린트 통과 (eslint/biome/oxlint) — exit 0 @ <SHA>
 - [ ] 단위 테스트 통과 (vitest/jest) — exit 0 @ <SHA>
 - 테스트 확인(test-verify · 수정 전 대조 · 기준 <sha> · 전체|부분 / 지정 변이 <파일>): 검출 N · 미검출 N · 원인 미확인 N · 측정 불가 N
   - <파일> › <케이스 전체 이름> — <판정> — <실패 메시지 · 위치 또는 사유>   <!-- 검증 결과 객체에 kind: test-verify 가 있을 때만. 체크박스로 쓰지 않는다(판정은 통과/실패가 아니다) -->
@@ -261,7 +261,7 @@ BODY=$(cat <<'EOF'
 
 ## 테스트
 - [ ] 타입 체크 통과 (typecheck / tsc --noEmit)
-- [ ] 린트 통과 (eslint/biome)
+- [ ] 린트 통과 (eslint/biome/oxlint)
 - [ ] 단위 테스트 통과 (vitest)
 - [ ] 빌드 통과 (build)
 - [ ] E2E 통과 (playwright) — 또는 "미실행: <사유>"
