@@ -1,12 +1,13 @@
 #!/bin/bash
 # [fe-rail] quality-gate.sh — Stop
-# 응답 종료 전 변경 파일에 린터(Biome 또는 ESLint) + 타입체크 일괄 실행. 차단 없음(exit 0).
+# 응답 종료 전 변경 파일에 린터(Biome · ESLint · oxlint) + 타입체크 일괄 실행. 차단 없음(exit 0).
 # 소비자 환경을 감지해 설치된 도구만 돌린다. Biome·ESLint 가 모두 있으면 둘 다 실행.
 #
 # 범위 규칙 — 2026-09 교차 리뷰에서 재현된 «조용한 미검사» 4건을 막는다:
 #   1. Git 루트 ≠ 패키지 루트. 변경 파일을 «가장 가까운 package.json» 기준으로 묶어 패키지마다 돌린다
 #      (apps/web 에만 설정·도구가 있는 모노레포에서 Git 루트만 보면 도구 호출 0회로 통과했다).
-#      바이너리는 패키지 → 상위(root-hoisted) 순으로 Git 루트까지 찾는다 (lint-lib.sh fe_find_bin).
+#      설정 파일과 바이너리는 패키지 → 상위 순으로 Git 루트까지 찾는다 (lint-lib.sh fe_find_cfg · fe_find_bin) —
+#      루트에만 설정을 둔 모노레포의 앱 파일도 검사된다(종전에는 설정을 패키지 루트에서만 찾아 조용히 미검사).
 #   2. `typecheck` 스크립트가 있으면 tsconfig.json 유무와 무관하게 그것을 돌린다 (tsconfig.app.json 전용 앱).
 #   3. 삭제된 소스도 타입체크 트리거다 (import 하던 파일이 사라지면 깨진다) — 린터에는 넘기지 않는다.
 #   4. 검사 범위와 출력 길이를 분리한다 — 파일 목록은 조용히 자르지 않는다(상한 200, 초과분은 «미검사» 로
@@ -107,6 +108,13 @@ while IFS= read -r PKG; do
     [ -n "$out" ] && OUTPUT="${OUTPUT}[ESLint $REL]\n${out}\n"
   fi
 
+  # ── oxlint ────────────────────────────────────────────────────────────────
+  # 오류만(--quiet · ESLint 와 같음). 경고만 있으면 종료코드가 0 이라 종료코드로 판정한다.
+  if [ ${#FILES[@]} -gt 0 ] && fe_has_oxlint "$PKG"; then
+    out=$(fe_run_oxlint "$PKG" --quiet "${FILES[@]}" 2>&1); rc=$?
+    [ "$rc" -ne 0 ] && [ -n "$out" ] && OUTPUT="${OUTPUT}[oxlint $REL]\n${out}\n"
+  fi
+
   # ── TypeScript ────────────────────────────────────────────────────────────
   # typecheck 스크립트(프로젝트가 의도한 config — tsconfig.json 이 없어도) → 솔루션 스타일(references)이면
   # `tsc -b` → 그 외 `tsc -p`. bare `tsc -p tsconfig.json` 은 files:[]+references 구성에서 no-op 이다.
@@ -141,6 +149,9 @@ while IFS= read -r PKG; do
   fi
   if fe_has_eslint_config "$PKG" && ! fe_has_eslint "$PKG"; then
     NUDGE="${NUDGE}[fe-rail][quality-gate] $REL: ESLint 설정 감지 — 로컬 eslint 미설치로 검사 생략. 설치하거나 FE_RAIL_ALLOW_NPX=1 로 npx 허용.\n"
+  fi
+  if fe_uses_oxlint "$PKG" && ! fe_has_oxlint "$PKG"; then
+    NUDGE="${NUDGE}[fe-rail][quality-gate] $REL: oxlint 사용 감지(설정 파일 또는 의존성 선언) — 로컬 oxlint 미설치로 검사 생략. 설치하거나 FE_RAIL_ALLOW_NPX=1 로 npx 허용.\n"
   fi
   if [ -f "$PKG/tsconfig.json" ] && ! grep -q '"typecheck"' "$PKG/package.json" 2>/dev/null \
      && ! fe_find_bin "$PKG" tsc >/dev/null && ! fe_npx_ok; then

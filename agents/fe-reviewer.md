@@ -105,7 +105,7 @@ PM="npm"; PX="npx"
 | Tailwind v4 구식 유틸 | `bg-gradient-to-*`(→`bg-linear-to-*`), `outline-none`(→`outline-hidden`), `flex-shrink-*`/`flex-grow-*`(→`shrink-*`/`grow-*`), `shadow`·`rounded` 스케일 이동 | Tailwind v4 |
 | Tailwind v4 진입 디렉티브 | `@tailwind base/components/utilities` 사용 — v4 는 `@import "tailwindcss"` (CSS 진입점 한정) | Tailwind v4 |
 | shadcn 무분별 수정 | `components/ui/*` 를 재테마 목적 변경(CLI 재추가 시 충돌) — 도메인 확장은 래핑 권장, 의도적 커스터마이징은 허용 | shadcn |
-| Vite+shadcn alias 미해석 | 루트 `tsconfig.json` 에 `paths` 없음 → shadcn CLI 가 `@/` 못 풀고 literal `@` 폴더(`./@/components/ui/*`) 생성 → import 깨짐. `paths` 가 `tsconfig.app.json` 에만 있는 게 흔한 원인. 루트 tsconfig 에 `baseUrl`+`paths` 추가하고 기존 파일은 `src/` 로 이동 | vite+shadcn |
+| Vite+shadcn alias 미해석 | 루트 `tsconfig.json` 에 `paths` 없음 → shadcn CLI 가 `@/` 못 풀고 literal `@` 폴더(`./@/components/ui/*`) 생성 → import 깨짐. `paths` 가 `tsconfig.app.json` 에만 있는 게 흔한 원인. 루트 tsconfig 에 `paths` 추가(`baseUrl` 없이 — TS 6 사용 중단 오류 · TS 7 제거)하고 기존 파일은 `src/` 로 이동 | vite+shadcn |
 
 ### 테스트 판별력 (변경된 테스트 파일이 있을 때만)
 

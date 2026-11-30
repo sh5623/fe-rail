@@ -89,10 +89,10 @@ $ claude
 | `config-protection.sh` | PreToolUse:Write\|Edit\|MultiEdit | 린터/포매터/TS 설정 **약화** 편집만 차단: `strict:false`·`@ts-nocheck`·린터 `recommended:false`·기존 `strict:true` 제거. 편집 조각이 아니라 실파일의 편집 전 ↔ 후 전체(디스크 내용 + Edit/MultiEdit/Write 페이로드로 재구성)를 비교하므로, 값만 바꾸는 `true → false` Edit 과 `strict` 키를 뺀 Write 도 잡는다. 경로 alias·플러그인 추가 등 정상 편집은 통과 | ✅ |
 | `read-guard.sh` | PreToolUse:Read | 민감 파일 읽기 시도 경고 출력 (`.env*`·`.envrc`, `*.pem`/`*.key`/`id_rsa` 등 키, `.npmrc`·`*credential*`. 목록은 write-guard 차단 목록과 대칭) | — |
 | `task-guard.sh` | PreToolUse:Task\|Agent | 서브에이전트 프롬프트 내 인젝션 패턴·위험 명령 위임 차단 | ✅ |
-| `lint-fix.sh` | PostToolUse:Edit\|Write\|MultiEdit | 소비자 환경 감지 → Biome `check --write` **또는** ESLint `--fix`(+Prettier) 자동 적용. 설정·바이너리는 파일에서 가장 가까운 `package.json`(모노레포 앱 로컬 설정) 기준으로 찾고 바이너리는 root-hoisted 도 탐색 (로컬 바이너리 우선, npx 폴백은 `FE_RAIL_ALLOW_NPX=1` 옵트인) | — |
+| `lint-fix.sh` | PostToolUse:Edit\|Write\|MultiEdit | 소비자 환경 감지 → Biome `check --write` · ESLint `--fix`(+Prettier) · oxlint `--fix` 자동 적용. 패키지 루트(파일에서 가장 가까운 `package.json`)에서 시작해 설정 파일과 바이너리를 Git 루트까지 위로 찾는다(가까운 것 우선 — 앱 로컬 설정과 루트에만 둔 설정 모두). oxlint 는 설정 파일 또는 `package.json` 의존성 선언이 있을 때 JS·TS 계열 파일에만 (로컬 바이너리 우선, npx 폴백은 `FE_RAIL_ALLOW_NPX=1` 옵트인) | — |
 | `nextjs-guard.sh` | PostToolUse:Edit\|Write\|MultiEdit | App Router 프로젝트(`app/` 존재, Pages Router 는 건너뜀)에서 `'use client'` 없는 파일의 React 훅/브라우저 API/DOM 이벤트를 «import 경계 확인 필요» 로 안내(클라이언트 경계 아래에서만 import 되는 자식은 지시어 불필요, 확정 근거는 `next build`), `page`/`layout`의 `'use client'` 경고 | — |
 | `design-nudge.sh` | PostToolUse:Edit\|Write\|MultiEdit | 프론트 편집에 제네릭/템플릿틱(AI slop) 신호(무거운·임의 그림자, 기본 보라/인디고 그라디언트) 감지 시 경고. DESIGN.md 가 있으면 침묵한다(fe-reviewer 의 DESIGN Bans 가 정본) | — |
-| `quality-gate.sh` | Stop | 변경 파일에 린터(Biome **또는** ESLint) + 타입체크를 실행하고 경고를 출력한다. 타입체크는 프로젝트 `typecheck` 스크립트를 우선하고(루트 `tsconfig.json` 이 없어도 실행), 솔루션 tsconfig면 `tsc -b`로 폴백한다. 변경 파일을 가장 가까운 `package.json` 별로 묶어 패키지마다 그 설정으로 검사(모노레포), 바이너리는 앱 로컬 → root-hoisted 순. 타입체크는 종료코드로 판정(성공 배너 오탐 없음). `tsconfig*.json`/`package.json` 변경과 소스 삭제도 트리거이며, 검사 범위를 조용히 자르지 않는다(상한 200, 초과분은 미검사로 명시) | — |
+| `quality-gate.sh` | Stop | 변경 파일에 린터(Biome · ESLint · oxlint — ESLint·oxlint 는 오류만 보고하는 `--quiet`) + 타입체크를 실행하고 경고를 출력한다. 타입체크는 프로젝트 `typecheck` 스크립트를 우선하고(루트 `tsconfig.json` 이 없어도 실행), 솔루션 tsconfig면 `tsc -b`로 폴백한다. 변경 파일을 가장 가까운 `package.json` 별로 묶어 패키지마다 검사(모노레포), 설정 파일·바이너리는 패키지 → Git 루트 순으로 위로 찾는다. 타입체크는 종료코드로 판정(성공 배너 오탐 없음). `tsconfig*.json`/`package.json` 변경과 소스 삭제도 트리거이며, 검사 범위를 조용히 자르지 않는다(상한 200, 초과분은 미검사로 명시) | — |
 | `doc-sync-check.sh` | Stop | 사용자 프로젝트의 코드(src/app/pages/components 등)·package.json·설정 파일 변경 감지 시 `/fe-rail:fe-doc-sync` 실행 안내 (최근 커밋 5개 포함) | — |
 | `test-verify-turn.sh` | UserPromptSubmit | 턴 시작 상태(HEAD + 미커밋 파일별 내용 해시)를 세션별로 `.git` 안에 기록한다(추적 안 됨). 출력 없음 | — |
 | `test-verify-stop.sh` | Stop | 두 갈래를 본다. ① 이번 턴에 단위 테스트를 바꾸고 관련 제품 소스도 바뀌었는데, 그 테스트가 **수정 전 코드에서 실제로 실패하는지** 확인한 기록이 없음 ② `/fe-start` 여부 · 테스트 수정 여부와 무관하게, 이번 턴에 바뀐 **제품 코드(JS·TS)** 중 **실제로 대조한 기록이 없는 파일**이 있음. 둘 중 하나면 종료를 한 번 막고 파일마다 후보 테스트와 절차(`verify-test base` · `mutate` → `report`)를 지시한다. 마지막 답변에 `테스트 확인: 생략 — <이유>` 가 있으면 막지 않는다. 판단할 수 없거나(러너 · 적용 관계를 모름) 검증되지 않은 조합이면 막지 않는다. 아래 «회귀 테스트 확인» 참조 | 한 번 |
@@ -203,6 +203,8 @@ v1.22.0 은 회귀 테스트 확인의 빈틈을 메웁니다. 종전 종료 훅
 
 v1.22.1 은 `fe-vision` 이 Figma MCP 를 붙인 방법과 무관하게 도구를 찾게 합니다. 종전 `tools` 에는 claude.ai 커넥터 접두사(`mcp__claude_ai_Figma__*`)만 있어서, Figma 공식 플러그인(`mcp__plugin_figma_figma__*`)이 켜진 환경에서는 Figma 서버가 연결돼 있어도 도구가 없어 로컬 이미지 폴백으로만 돌았습니다 — 같은 URL 이라 Claude Code 가 claude.ai 커넥터를 숨기기 때문입니다. 이제 플러그인 · claude.ai 커넥터 · `claude mcp add`(이름 `figma` · `figma-desktop`) 네 접두사를 모두 등록하고, 서버가 요구하는 `create_session` 선행과 페이지(캔버스) 노드 폴백(`get_metadata` 로 자식 프레임 id 를 찾아 다시 부름)을 따르며, 도구가 없거나 인증이 필요할 때 설치 형태별 안내를 냅니다. eval 에 «MCP 접두사 대칭» 검사를 더해, 한 MCP 의 도구를 쓰는 에이전트가 그 MCP 의 알려진 접두사 전부(Figma · Context7 · Chrome DevTools)에 같은 도구를 두지 않으면 실패하고, 한 형태만 등록한 종전 꼴을 잡는지도 확인합니다.
 
+v1.23.0 은 훅이 린터 설정을 찾는 범위를 고치고 oxlint 를 더합니다. 그동안 `lint-fix`·`quality-gate` 는 설정 파일을 파일에서 가장 가까운 `package.json` 폴더에서만 찾았기 때문에, `biome.json`·`eslint.config.js` 를 저장소 루트에만 둔 모노레포(흔한 꼴)에서는 `apps/*`·`packages/*` 파일에 린터가 한 번도 돌지 않았고 안내도 없었습니다. 이제 설정 파일을 바이너리와 같은 방식으로 Git 루트까지 위로 찾고(가까운 것 우선 · 저장소 바깥은 보지 않음), `lint-fix` 의 패키지 루트를 실제 경로로 구해 심볼릭 링크 아래(macOS `/var` → `/private/var`)에서도 어긋나지 않게 했습니다. oxlint 는 설정 파일(`.oxlintrc.json`·`.oxlintrc.jsonc`·`oxlint.config.ts`) 또는 `package.json` 의 의존성 선언이 있을 때 ESLint 자리처럼 돕니다 — 편집 직후 `--fix --quiet`, 응답 종료 때 `--quiet`(오류만). 바이너리만 있는 패키지(호이스팅)에서는 돌리지 않고, 타입 정보 규칙(`--type-aware`)은 붙이지 않아 프로젝트 설정의 `options.typeAware` 를 따릅니다. 설정 보호(`config-protection`)에는 oxlint 를 넣지 않았습니다 — 카테고리를 끄고 규칙만 켜는 보조 린터 구성이 정상이라 «통째 끄기» 신호가 오탐이 됩니다. 함께 Vite + shadcn alias 안내에서 `baseUrl` 을 뺐습니다 — `paths` 만으로 TypeScript 4.1 이상과 shadcn CLI 모두 풀리고, `baseUrl` 은 TypeScript 6 에서 사용 중단 오류 · 7 에서 제거 오류입니다. eval 에 루트 설정 모노레포 · 저장소 바깥 설정 · oxlint 사용 신호 사례를 더했습니다.
+
 ## 포함된 Agents
 
 각 agent는 별도 컨텍스트에서 동작하여 메인 세션을 노이즈로부터 보호합니다.
@@ -226,7 +228,7 @@ frontmatter(`tools`/`disallowedTools`/`model`/`maxTurns`) + XML 태그 구조(`<
 |-------|----------|------|------|
 | `fe-explorer` | 코드베이스 탐색 3쿼리 이상 | haiku | 컨텍스트 |
 | `fe-test-author` | BDD 시나리오 도출 + TDD Red-Green-Refactor · `regression` 모드(결함을 고치며 쓴 회귀 테스트가 수정 전 코드에서 실패하는지 `fe-rail verify-test` 로 확인 — 손으로 되돌리지 않는다) | sonnet | 책임 (구현) |
-| `fe-build-fixer` | tsc·린터(ESLint/Biome) 오류 최소 diff 수정 | sonnet | 도구 (Edit+Grep, Write/MultiEdit 금지) |
+| `fe-build-fixer` | tsc·린터(ESLint/Biome/oxlint) 오류 최소 diff 수정 | sonnet | 도구 (Edit+Grep, Write/MultiEdit 금지) |
 
 ### review 단계
 | Agent | 위임 시점 | 모델 | 격리 |
