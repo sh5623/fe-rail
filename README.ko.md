@@ -121,7 +121,7 @@ $ claude
 **이번 수정으로 보장하려는 동작을 일부러 깨뜨렸을 때, 그 동작을 지키는 테스트가 실제로 실패하는가**를 잽니다. 통과하는 테스트가 그 동작을 정말 지키는지는 다시 돌려서는 알 수 없습니다. 고친 줄을 되돌리거나 조건 하나를 깨뜨렸을 때 빨개져야 합니다. 테스트를 새로 썼는지는 상관없습니다. 제품 코드만 고치고 기존 테스트를 그대로 둔 경우에도 그 테스트가 이번 회귀를 잡는지 확인합니다. 이 플러그인은 그 «깨뜨리기» 를 사람이나 모델이 작업 트리에서 손으로 하지 않게 합니다.
 
 ```bash
-# 아래 «fe-rail» = node <설치 경로>/cli/fe-rail.mjs (PATH 명령이 아님 · 훅이 절대경로를 출력)
+# 아래 «fe-rail» = node '<설치 경로>/cli/fe-rail.mjs' (PATH 명령이 아님 · 경로는 따옴표로 · 훅이 절대경로를 출력)
 fe-rail verify-test base -- src/price.test.ts                                   # 수정 전 대조(기준 = 이 세션의 턴 시작 HEAD)
 fe-rail verify-test base --test "price > 부가세를 더한다" -- src/price.test.ts     # 대상 케이스 지정(손대지 않은 기존 테스트도 이렇게)
 fe-rail verify-test mutate --file src/submit.ts --find "if (pending) return" --replace "" \
@@ -136,7 +136,7 @@ fe-rail verify-test report                                                      
 - **자동 차단은 검증된 조합에서만** 켭니다. 고정 버전 fixture 로 실제 러너를 돌리는 eval(`node eval/runner.mjs`)을 통과한 조합입니다: npm · pnpm + Vitest 4 · 5, npm + Jest 30. 그 밖의 조합에서도 실행기는 직접 부를 수 있고 훅은 알림만 냅니다. Yarn PnP 는 첫 릴리스에서 지원하지 않습니다.
 - **프로젝트 조정**: `package.json` 의 `"fe-rail": { "testVerify": { … } }` 로 테스트 명령(`command`) · 준비 명령(`prepare` — 빌드 결과물을 소비하는 워크스페이스용) · 격리본에 더 넣을 무시 파일(`copy`) · 분류 경로를 선언합니다.
 
-판정 기준, 격리 자기 점검, 기록 재사용 · 파일 단위 덮임 조건, 지원 상태, 미검출 · 원인 미확인을 읽는 법, 변경에서 변이 고르기(가드 제거 · 경계값 · 분기 목적지 예시)는 [`docs/test-verify.md`](docs/test-verify.md) 에 있습니다. 실행기는 PATH 명령이 아닙니다. Claude Code 의 Bash 도구 · 일반 셸 · CI 모두 `node <설치 경로>/cli/fe-rail.mjs …` 로 부릅니다. 세션 시작 안내와 종료 훅은 그 절대경로를 적어 주므로 지시한 명령을 그대로 돌리면 됩니다.
+판정 기준, 격리 자기 점검, 기록 재사용 · 파일 단위 덮임 조건, 지원 상태, 미검출 · 원인 미확인을 읽는 법, 변경에서 변이 고르기(가드 제거 · 경계값 · 분기 목적지 예시)는 [`docs/test-verify.md`](docs/test-verify.md) 에 있습니다. 실행기는 PATH 명령이 아닙니다. Claude Code 의 Bash 도구 · 일반 셸 · CI 모두 `node '<설치 경로>/cli/fe-rail.mjs' …` 로 부릅니다. 세션 시작 안내와 종료 훅은 그 절대경로를 적어 주므로 지시한 명령을 그대로 돌리면 됩니다.
 
 
 ### 회귀 eval

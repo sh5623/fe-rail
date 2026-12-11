@@ -81,8 +81,10 @@ fi
 if command -v fe_hook_enabled >/dev/null 2>&1 && fe_hook_enabled "test-verify" "standard"; then
   _FE_TOP="$(git rev-parse --show-toplevel 2>/dev/null)"
   if [ -n "$_FE_TOP" ] && { [ -f "$_FE_TOP/package.json" ] || [ -f "package.json" ]; }; then
-    # 실행기는 PATH 명령이 아니다(플러그인 bin/ 을 쓰지 않음) — 붙여 넣어 돌 수 있게 절대경로로 적는다.
-    _FE_RUN="node '$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)/cli/fe-rail.mjs' verify-test"
+    # 실행기는 PATH 명령이 아니다(플러그인 bin/ 을 쓰지 않음) — 붙여 넣어 돌 수 있게 절대경로를 셸 인용해 적는다
+    #   (작은따옴표로 감싸고 안의 ' 는 '\'' 로 — 공백 · ' 가 든 설치 경로에서도 그대로 돈다. lib/test-verify/hook.mjs 의 shq 와 같은 규칙).
+    _FE_CLI="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)/cli/fe-rail.mjs"
+    _FE_RUN="node '$(printf '%s' "$_FE_CLI" | sed "s/'/'\\\\''/g")' verify-test"
     echo "[fe-rail] JS·TS 제품 코드를 고친 턴은 끝내기 전에, 그 수정이 보장하려는 동작을 깨뜨렸을 때 그 동작을 지키는 테스트(고치지 않은 기존 테스트 포함)가 실패하는지 \`${_FE_RUN} base --only <소스> --test \"<케이스>\" --intent \"<깨뜨린 동작>\" -- <테스트>\`(결함 수정) 또는 \`mutate\`(새 기능 · 섞인 수정)로 확인하고 \`${_FE_RUN} report\` 줄을 요약하지 말고 그대로 답변에 싣는다(줄마다 깨뜨린 동작 · 케이스 · 관측값 · 판정). 동작 변화가 없거나 작업 중이면 마지막 줄에 \`테스트 확인: 생략 — <이유>\` — 둘 다 없으면 종료 훅이 한 번 막는다."
   fi
 fi

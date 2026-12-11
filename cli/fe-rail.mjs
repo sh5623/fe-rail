@@ -7,7 +7,8 @@ import { CLI, DOC, PLUGIN_VERSION, UsageError, formatRecord, statusFor, verify }
 import { toplevel } from '../lib/test-verify/git.mjs';
 import { formatReport, reportFor, reportIncomplete } from '../lib/test-verify/coverage.mjs';
 
-const HELP = `fe-rail ${PLUGIN_VERSION} — 아래 «fe-rail» 은 node ${CLI}
+const shq = (s) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
+const HELP = `fe-rail ${PLUGIN_VERSION} — 아래 «fe-rail» 은 node ${shq(CLI)}
 
   fe-rail verify-test base   [--base <rev>] [--only <소스>]… [--test <케이스 전체 이름>]… [--expect <문자열>] [--intent <깨뜨린 동작>]
                              [--cmd <명령 틀> [--format vitest|jest|exit-code]] [--json] [--keep] -- <테스트 파일>…

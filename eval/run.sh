@@ -898,7 +898,7 @@ if command -v claude >/dev/null 2>&1; then
   # 플러그인 매니페스트 --strict (경고도 실패). v1.17.0 까지는 «루트 CLAUDE.md 는 소비자 컨텍스트로 로드되지
   # 않는다» 경고를 허용해 우회했으나, v1.18.0 에서 레포 컨텍스트를 .claude/CLAUDE.md 로 옮겨 경고 0 이 정상 상태다.
   pv=$(claude plugin validate "$ROOT" --strict 2>&1); pvrc=$?
-  if [ $pvrc -eq 0 ]; then ok "claude plugin validate --strict 통과(경고 0)"; else ng "claude plugin validate --strict 실패: $(printf '%s' "$pv" | sed -nE '/Found [0-9]+ (warning|error)/,/^Provides:/p' | grep '❯' | head -3)$(printf '%s' "$pv" | tail -1)"; fi
+  if [ $pvrc -eq 0 ]; then ok "claude plugin validate --strict 통과(경고 0)"; else ng "claude plugin validate --strict 실패: $(printf '%s' "$pv" | sed -nE '/Found [0-9]+ (warning|error)/,/^Provides:/p' | grep '❯' | head -3) · $(printf '%s' "$pv" | tail -1)"; fi
 else ok "claude CLI 없음 → plugin validate 스킵"; fi
 # ── 규칙 파일 도달성 (v1.18.0) — 루트 CLAUDE.md 금지 · docs/*.md 는 스킬이 읽고 에이전트에 경로로 넘긴다 ──
 # v1.23.1 — claude.ai 는 bin/ 에 파일이 있는 플러그인을 받지 않는다(plugin validate 경고 · Claude Code 는 로드).
@@ -1090,6 +1090,16 @@ printf '%s' "$si_out" | grep -q 'verify-test report' && printf '%s' "$si_out" | 
 si_off=$(cd "$SI_PRJ" && HOME="$UC_HOME" CLAUDE_PLUGIN_ROOT= FE_RAIL_SKIP_SETUP_NUDGE=1 FE_RAIL_DISABLED_HOOKS=test-verify bash "$HOOKS/session-init.sh" 2>/dev/null)
 si_np=$(cd "$TMP" && HOME="$UC_HOME" CLAUDE_PLUGIN_ROOT= FE_RAIL_SKIP_SETUP_NUDGE=1 GIT_CEILING_DIRECTORIES="$TMP" bash "$HOOKS/session-init.sh" 2>/dev/null)
 [ -z "$si_off" ] && [ -z "$si_np" ] && ok "session-init: test-verify 비활성 · git 프로젝트 밖이면 안내 없음(stdout 비어 있음)" || ng "session-init: 꺼야 할 때 안내가 나옴 (off='$si_off' np='$si_np')"
+# v1.23.1 — 안내 명령은 실행기 절대경로를 셸 인용해 적는다. 설치 경로에 공백 · ' 가 있어도 출력한 명령이 그대로 돌아야 한다
+#   (플러그인을 그런 경로에 링크로 펼치고, 안내 줄의 report 명령을 꺼내 프로젝트에서 실행한다).
+for _qd in "$TMP/q plug's dir/fe-rail" "$TMP/sp ace dir/fe-rail"; do
+  mkdir -p "$_qd"; for _x in hooks cli lib docs .claude-plugin; do ln -s "$ROOT/$_x" "$_qd/$_x"; done
+  _qo=$(cd "$SI_PRJ" && HOME="$UC_HOME" CLAUDE_PLUGIN_ROOT= FE_RAIL_SKIP_SETUP_NUDGE=1 bash "$_qd/hooks/session-init.sh" 2>/dev/null)
+  _qc=$(printf '%s' "$_qo" | sed -nE 's/.*`([^`]* verify-test report)`.*/\1/p')
+  _qr=$(cd "$SI_PRJ" && bash -c "$_qc" 2>&1); _qrc=$?
+  if [ -n "$_qc" ] && [ $_qrc -eq 0 ] && printf '%s' "$_qc" | grep -q "^node '.*/cli/fe-rail\.mjs' verify-test report$"; then ok "session-init: 설치 경로 «${_qd#$TMP/}» 에서 안내한 report 명령이 그대로 돈다(rc=0)"
+  else ng "session-init: 설치 경로 «${_qd#$TMP/}» 에서 안내 명령이 깨진다 (cmd='$_qc' rc=$_qrc out='$(printf '%s' "$_qr" | head -2)')"; fi
+done
 
 # ── v1.21.0 — 회귀 테스트 확인(test-verify) · 모델 없는 eval ──────────────────────
 # 실행기는 node 단독 스크립트라 eval 도 node 로 짠다(임시 저장소 · 가짜 러너 fixture). 결과 줄을 이 eval 의 집계에 더한다.

@@ -572,7 +572,7 @@ const P = repo('product', {
     'test-verify 자체 점검: fe-test-author regression 모드 · fe-reviewer 판별력 축 · fe-start(status · kind test-verify) 배선');
   const si = fs.readFileSync(path.join(ROOT, 'hooks/session-init.sh'), 'utf8');
   const hk = fs.readFileSync(path.join(ROOT, 'lib/test-verify/hook.mjs'), 'utf8');
-  check(/### 6\.1 /.test(doc) && /## 10\. /.test(doc) && /verify-test report/.test(doc) && /verify-test report/.test(fs_) && /verify-test report/.test(rv) && /cli\/fe-rail\.mjs' verify-test"/.test(si) && /\$\{_FE_RUN\} report/.test(si) && /§10/.test(hk),
+  check(/### 6\.1 /.test(doc) && /## 10\. /.test(doc) && /verify-test report/.test(doc) && /verify-test report/.test(fs_) && /verify-test report/.test(rv) && /\/cli\/fe-rail\.mjs"/.test(si) && /_FE_RUN="node '.*' verify-test"/.test(si) && /\$\{_FE_RUN\} report/.test(si) && /§10/.test(hk),
     'test-verify 자체 점검(v1.22.0): 덮임 정의(§6.1) · 변이 고르기(§10) 문서 · fe-start · fe-reviewer · session-init 의 report 배선 · 훅 메시지의 §10 참조');
 }
 

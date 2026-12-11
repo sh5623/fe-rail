@@ -121,7 +121,7 @@ Hook intensity can be tuned via environment variables (no plugin file edits need
 Measures whether **the test that guards a behavior actually fails when the behavior this change is meant to guarantee is deliberately broken**. Re-running a passing test can't tell you whether it guards that behavior; it has to go red when the fix is reverted or one condition is broken. It doesn't matter whether the test was written in this change: when only product code changed and an existing test was left alone, it is still worth checking that the test catches this regression. This plugin keeps that "breaking" out of human and model hands.
 
 ```bash
-# "fe-rail" below = node <install path>/cli/fe-rail.mjs (not on PATH; the hooks print the full path)
+# "fe-rail" below = node '<install path>/cli/fe-rail.mjs' (not on PATH; quote the path; the hooks print it in full)
 fe-rail verify-test base -- src/price.test.ts                                     # pre-fix contrast (base = this session's turn-start HEAD)
 fe-rail verify-test base --test "price > adds 10% tax" -- src/price.test.ts         # name the target case (also how to use an untouched existing test)
 fe-rail verify-test mutate --file src/submit.ts --find "if (pending) return" --replace "" \
@@ -136,7 +136,7 @@ fe-rail verify-test report                                                      
 - **Automatic blocking only for verified combinations**, the ones that pass the real-runner eval (`node eval/runner.mjs` installs pinned versions and actually runs them): npm/pnpm + Vitest 4 and 5, npm + Jest 30. Elsewhere you can still call the runner yourself and the hook only notifies. Yarn PnP isn't supported in this first release.
 - **Project overrides** live under `"fe-rail": { "testVerify": { … } }` in `package.json`: the test command (`command`), a prepare command (`prepare`, for workspaces consumed as build output), extra git-ignored inputs to copy (`copy`), and classification paths.
 
-Verdict criteria, the isolation self-checks, record reuse and per-file coverage rules, support status, how to read undetected or unconfirmed results, and how to pick a mutation from a change (guard removal, boundary values, branch destinations) are in [`docs/test-verify.md`](docs/test-verify.md) (Korean). The runner is not a command on the PATH: run `node <install path>/cli/fe-rail.mjs …` from Claude Code's Bash tool, a plain shell, or CI. The session-start notice and the Stop hook print that full path, so the commands they give run as-is.
+Verdict criteria, the isolation self-checks, record reuse and per-file coverage rules, support status, how to read undetected or unconfirmed results, and how to pick a mutation from a change (guard removal, boundary values, branch destinations) are in [`docs/test-verify.md`](docs/test-verify.md) (Korean). The runner is not a command on the PATH: run `node '<install path>/cli/fe-rail.mjs' …` from Claude Code's Bash tool, a plain shell, or CI. The session-start notice and the Stop hook print that full path, so the commands they give run as-is.
 
 ### Regression eval
 

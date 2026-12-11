@@ -56,13 +56,13 @@ PM="npm"
 | 소스 파일 없음 | `tdd` — 테스트 먼저 작성, 실패 확인, 구현 안내 |
 | 소스 있음, 테스트 없음 | `generate` — 전체 테스트 스위트 생성 |
 | 소스 + 테스트 있음 | `update` — 누락 시나리오 추가 |
-| 기존 코드의 결함을 고치며 테스트를 쓰는 경우 | `regression` — 테스트 작성 → `node <fe-rail.mjs> verify-test base --test "<새 케이스 전체 이름>" -- <테스트 파일>` → 측정 불가(수정 전 코드에 대상 없음 · 파일 로딩 실패)면 `node <fe-rail.mjs> verify-test mutate` → 미검출 · 원인 미확인이면 출력의 «해석» 문서를 읽고 테스트 또는 변이를 고친다 |
+| 기존 코드의 결함을 고치며 테스트를 쓰는 경우 | `regression` — 테스트 작성 → `node "<fe-rail.mjs>" verify-test base --test "<새 케이스 전체 이름>" -- <테스트 파일>` → 측정 불가(수정 전 코드에 대상 없음 · 파일 로딩 실패)면 `node "<fe-rail.mjs>" verify-test mutate` → 미검출 · 원인 미확인이면 출력의 «해석» 문서를 읽고 테스트 또는 변이를 고친다 |
 | 제품 코드가 바뀌었고 기존 케이스가 그 동작을 지킨다고 보는 경우(테스트 수정 없음) | `regression` 의 확인 단계만 — 그 케이스를 `--test` 로 지정해 `base --only <소스>`(결함 수정) 또는 `mutate`(새 기능 · 섞인 수정)로 깨뜨려 본다. 미검출이면 테스트를 보강한다(첫 요청을 진행 중으로 쥐었는가 등 — 해석 문서 §9) |
 
-> **회귀 테스트 확인(test-verify)** — 통과하는 테스트가 그 결함을 정말 잡는지는 다시 돌려서는 알 수 없다. 실행기(`node <fe-rail.mjs> verify-test`)가
+> **회귀 테스트 확인(test-verify)** — 통과하는 테스트가 그 결함을 정말 잡는지는 다시 돌려서는 알 수 없다. 실행기(`node "<fe-rail.mjs>" verify-test`)가
 > 현재 작업 내용의 격리본 둘을 만들어 하나는 현재 소스, 하나는 수정 전 소스(또는 지정 변이)로 같은 테스트를 돌리고, 케이스마다
 > 검출 · 미검출 · 원인 미확인 · 측정 불가를 기록한다. 사용자 작업 트리와 스테이징은 건드리지 않는다. `<fe-rail.mjs>` 는
-> 실행기 절대경로(플러그인의 `cli/fe-rail.mjs`)로, 부모가 브리프로 넘긴다 — 없으면 `~/.claude/plugins/cache/*/fe-rail/*/cli/fe-rail.mjs` Glob 폴백(PATH 에 오르는 `fe-rail` 명령은 없다). 판정 기준 · 선언 · 지원 조합 · 해석은 부모가 준 `docs/test-verify.md` 절대경로를
+> 실행기 절대경로(플러그인의 `cli/fe-rail.mjs`)로, 부모가 브리프로 넘긴다 — 없으면 `~/.claude/plugins/cache/*/fe-rail/*/cli/fe-rail.mjs` Glob 폴백(PATH 에 오르는 `fe-rail` 명령은 없다 · 경로는 따옴표로 감싸 실행한다 — 공백이 들 수 있다). 판정 기준 · 선언 · 지원 조합 · 해석은 부모가 준 `docs/test-verify.md` 절대경로를
 > 필요할 때만 Read 한다(경로가 없으면 `~/.claude/plugins/cache/*/fe-rail/*/docs/test-verify.md` Glob 폴백). 소비자 프로젝트 규칙이 우선한다.
 
 ---
@@ -106,7 +106,7 @@ PM="npm"
 | 코드 먼저 작성 (TDD 모드) | Red 단계 없이 Green은 의미 없음 |
 | 단일 it에 여러 assert | 실패 원인 파악 어려움 |
 | happy-only 테스트 (실패·로딩·빈 상태 누락) | 사용자가 실제로 겪는 비정상 경로를 검증 못 함 |
-| 회귀 테스트 확인을 위해 손으로 소스를 되돌리기 (`git checkout`·`git stash`·편집 도구로 되돌리기) | 되돌리기와 그 취소가 작업 중인 수정을 지운다 — 실행기(`node <fe-rail.mjs> verify-test`)는 격리본에서만 바꾼다 |
+| 회귀 테스트 확인을 위해 손으로 소스를 되돌리기 (`git checkout`·`git stash`·편집 도구로 되돌리기) | 되돌리기와 그 취소가 작업 중인 수정을 지운다 — 실행기(`node "<fe-rail.mjs>" verify-test`)는 격리본에서만 바꾼다 |
 | 미검출 · 원인 미확인을 «통과» 로 보고 | 그 테스트가 결함을 잡는다는 근거가 없다 — 판정을 그대로 보고한다 |
 
 </forbidden>
@@ -175,9 +175,9 @@ Then: 기대 결과 (DOM 변화, API 호출)
 # 1) 결함을 재현하는 케이스를 쓴다 — 단언(expect)으로 증상을 잡는다(getBy* 실패 · TypeError 는 «원인 미확인» 으로 센다).
 # 2) 현재 소스에서 통과를 확인한다(Step 4).
 # 3) 수정 전 코드에서 실제로 실패하는가 — 기준 기본값은 이 세션의 턴 시작 HEAD. 수정을 이미 커밋했다면 --base <수정 커밋의 부모>.
-node <fe-rail.mjs> verify-test base --test "<describe > it 전체 이름>" -- <테스트 파일>
+node "<fe-rail.mjs>" verify-test base --test "<describe > it 전체 이름>" -- <테스트 파일>
 # 4) 새 기능이라 수정 전 코드에 대상이 없으면(측정 불가 · 파일 로딩 실패) 핵심 한 곳을 일부러 바꿔 잰다(--find 는 그 파일에 정확히 한 번).
-node <fe-rail.mjs> verify-test mutate --file <소스> --find "<원문>" --replace "<바꿀 내용>" --test "<전체 이름>" -- <테스트 파일>
+node "<fe-rail.mjs>" verify-test mutate --file <소스> --find "<원문>" --replace "<바꿀 내용>" --test "<전체 이름>" -- <테스트 파일>
 #    여러 수정이 섞였으면 base 에 --only <소스> 를 주거나 mutate 로 조건 하나만 깨뜨린다 — 함께 되돌린 base 는 어느 수정 탓인지 가를 수 없다.
 #    --intent "<깨뜨린 동작>" 을 주면 보고(report)에 사람이 읽을 설명이 실린다(판정에는 쓰이지 않는다).
 # 5) 미검출 · 원인 미확인 → 출력의 «해석» 문서(목 안쪽 층 · 제목과 반대인 단언 · 계약을 안 건드린 변이 · 픽스처) 순서로 원인을 가린다.
@@ -241,7 +241,7 @@ echo "exit=$RC"; tail -20 "$LOG"      # 판정은 RC(0=통과), tail 은 요약�
 ### 테스트 확인 (수정 전 대조 · 기준 <sha> · 전체|부분 / 지정 변이 <파일>)
 - 테스트 확인: 검출 N · 미검출 N · 원인 미확인 N · 측정 불가 N
 - 케이스별: <파일> › <전체 이름> — <판정> — <실패 메시지 · 위치 또는 사유>
-- 제품 코드별(`node <fe-rail.mjs> verify-test report` 출력 그대로): <소스>: <깨뜨린 동작> → <케이스> → <실제 관측값> → <판정> / <소스>: 미실행
+- 제품 코드별(`node "<fe-rail.mjs>" verify-test report` 출력 그대로): <소스>: <깨뜨린 동작> → <케이스> → <실제 관측값> → <판정> / <소스>: 미실행
 - 기록: <실행기가 출력한 기록 경로>
 ```
 

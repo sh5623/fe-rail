@@ -58,7 +58,8 @@ shell scripts and a JSON/manifest check. Run it locally first anyway; CI is the 
 not the first signal. If you added a new hook, agent, or skill script, extend `eval/run.sh` with
 coverage for it.
 
-The regression-test check (`fe-rail verify-test`, `lib/test-verify/`) has two more suites. Section H of
+The regression-test check (`fe-rail verify-test`, `lib/test-verify/`; `fe-rail` is short for
+`node '<plugin path>/cli/fe-rail.mjs'`, not a command on the PATH) has two more suites. Section H of
 `eval/run.sh` (`eval/test-verify.mjs`) needs only `node` and `git`: it drives the runner and hooks against a
 fake-runner fixture and pins verdicts on real Vitest/Jest report samples. The real-runner suite installs
 pinned versions from the npm registry and runs every verified combination, so it needs the network and
