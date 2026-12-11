@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { VERIFIED } from '../lib/test-verify/project.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(ROOT, 'bin', 'fe-rail.mjs');
+const BIN = path.join(ROOT, 'cli', 'fe-rail.mjs');
 const argv = process.argv.slice(2);
 const only = argv.flatMap((a, i) => (a === '--only' ? [argv[i + 1]] : []));
 const keep = argv.includes('--keep');

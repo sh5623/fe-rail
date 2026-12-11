@@ -121,6 +121,7 @@ $ claude
 **이번 수정으로 보장하려는 동작을 일부러 깨뜨렸을 때, 그 동작을 지키는 테스트가 실제로 실패하는가**를 잽니다. 통과하는 테스트가 그 동작을 정말 지키는지는 다시 돌려서는 알 수 없습니다. 고친 줄을 되돌리거나 조건 하나를 깨뜨렸을 때 빨개져야 합니다. 테스트를 새로 썼는지는 상관없습니다. 제품 코드만 고치고 기존 테스트를 그대로 둔 경우에도 그 테스트가 이번 회귀를 잡는지 확인합니다. 이 플러그인은 그 «깨뜨리기» 를 사람이나 모델이 작업 트리에서 손으로 하지 않게 합니다.
 
 ```bash
+# 아래 «fe-rail» = node <설치 경로>/cli/fe-rail.mjs (PATH 명령이 아님 · 훅이 절대경로를 출력)
 fe-rail verify-test base -- src/price.test.ts                                   # 수정 전 대조(기준 = 이 세션의 턴 시작 HEAD)
 fe-rail verify-test base --test "price > 부가세를 더한다" -- src/price.test.ts     # 대상 케이스 지정(손대지 않은 기존 테스트도 이렇게)
 fe-rail verify-test mutate --file src/submit.ts --find "if (pending) return" --replace "" \
@@ -135,7 +136,7 @@ fe-rail verify-test report                                                      
 - **자동 차단은 검증된 조합에서만** 켭니다. 고정 버전 fixture 로 실제 러너를 돌리는 eval(`node eval/runner.mjs`)을 통과한 조합입니다: npm · pnpm + Vitest 4 · 5, npm + Jest 30. 그 밖의 조합에서도 실행기는 직접 부를 수 있고 훅은 알림만 냅니다. Yarn PnP 는 첫 릴리스에서 지원하지 않습니다.
 - **프로젝트 조정**: `package.json` 의 `"fe-rail": { "testVerify": { … } }` 로 테스트 명령(`command`) · 준비 명령(`prepare` — 빌드 결과물을 소비하는 워크스페이스용) · 격리본에 더 넣을 무시 파일(`copy`) · 분류 경로를 선언합니다.
 
-판정 기준, 격리 자기 점검, 기록 재사용 · 파일 단위 덮임 조건, 지원 상태, 미검출 · 원인 미확인을 읽는 법, 변경에서 변이 고르기(가드 제거 · 경계값 · 분기 목적지 예시)는 [`docs/test-verify.md`](docs/test-verify.md) 에 있습니다. `fe-rail` 명령은 Claude Code 의 Bash 도구 PATH 에 오릅니다. 일반 셸 · CI 에서는 `node <설치 경로>/bin/fe-rail.mjs …` 로 부릅니다.
+판정 기준, 격리 자기 점검, 기록 재사용 · 파일 단위 덮임 조건, 지원 상태, 미검출 · 원인 미확인을 읽는 법, 변경에서 변이 고르기(가드 제거 · 경계값 · 분기 목적지 예시)는 [`docs/test-verify.md`](docs/test-verify.md) 에 있습니다. 실행기는 PATH 명령이 아닙니다. Claude Code 의 Bash 도구 · 일반 셸 · CI 모두 `node <설치 경로>/cli/fe-rail.mjs …` 로 부릅니다. 세션 시작 안내와 종료 훅은 그 절대경로를 적어 주므로 지시한 명령을 그대로 돌리면 됩니다.
 
 
 ### 회귀 eval
@@ -204,6 +205,8 @@ v1.22.0 은 회귀 테스트 확인의 빈틈을 메웁니다. 종전 종료 훅
 v1.22.1 은 `fe-vision` 이 Figma MCP 를 붙인 방법과 무관하게 도구를 찾게 합니다. 종전 `tools` 에는 claude.ai 커넥터 접두사(`mcp__claude_ai_Figma__*`)만 있어서, Figma 공식 플러그인(`mcp__plugin_figma_figma__*`)이 켜진 환경에서는 Figma 서버가 연결돼 있어도 도구가 없어 로컬 이미지 폴백으로만 돌았습니다 — 같은 URL 이라 Claude Code 가 claude.ai 커넥터를 숨기기 때문입니다. 이제 플러그인 · claude.ai 커넥터 · `claude mcp add`(이름 `figma` · `figma-desktop`) 네 접두사를 모두 등록하고, 서버가 요구하는 `create_session` 선행과 페이지(캔버스) 노드 폴백(`get_metadata` 로 자식 프레임 id 를 찾아 다시 부름)을 따르며, 도구가 없거나 인증이 필요할 때 설치 형태별 안내를 냅니다. eval 에 «MCP 접두사 대칭» 검사를 더해, 한 MCP 의 도구를 쓰는 에이전트가 그 MCP 의 알려진 접두사 전부(Figma · Context7 · Chrome DevTools)에 같은 도구를 두지 않으면 실패하고, 한 형태만 등록한 종전 꼴을 잡는지도 확인합니다.
 
 v1.23.0 은 훅이 린터 설정을 찾는 범위를 고치고 oxlint 를 더합니다. 그동안 `lint-fix`·`quality-gate` 는 설정 파일을 파일에서 가장 가까운 `package.json` 폴더에서만 찾았기 때문에, `biome.json`·`eslint.config.js` 를 저장소 루트에만 둔 모노레포(흔한 꼴)에서는 `apps/*`·`packages/*` 파일에 린터가 한 번도 돌지 않았고 안내도 없었습니다. 이제 설정 파일을 바이너리와 같은 방식으로 Git 루트까지 위로 찾고(가까운 것 우선 · 저장소 바깥은 보지 않음), `lint-fix` 의 패키지 루트를 실제 경로로 구해 심볼릭 링크 아래(macOS `/var` → `/private/var`)에서도 어긋나지 않게 했습니다. oxlint 는 설정 파일(`.oxlintrc.json`·`.oxlintrc.jsonc`·`oxlint.config.ts`) 또는 `package.json` 의 의존성 선언이 있을 때 ESLint 자리처럼 돕니다 — 편집 직후 `--fix --quiet`, 응답 종료 때 `--quiet`(오류만). 바이너리만 있는 패키지(호이스팅)에서는 돌리지 않고, 타입 정보 규칙(`--type-aware`)은 붙이지 않아 프로젝트 설정의 `options.typeAware` 를 따릅니다. 설정 보호(`config-protection`)에는 oxlint 를 넣지 않았습니다 — 카테고리를 끄고 규칙만 켜는 보조 린터 구성이 정상이라 «통째 끄기» 신호가 오탐이 됩니다. 함께 Vite + shadcn alias 안내에서 `baseUrl` 을 뺐습니다 — `paths` 만으로 TypeScript 4.1 이상과 shadcn CLI 모두 풀리고, `baseUrl` 은 TypeScript 6 에서 사용 중단 오류 · 7 에서 제거 오류입니다. eval 에 루트 설정 모노레포 · 저장소 바깥 설정 · oxlint 사용 신호 사례를 더했습니다.
+
+v1.23.1 은 회귀 테스트 실행기를 `bin/` 밖으로 옮깁니다. claude.ai 는 `bin/` 에 파일이 있는 플러그인을 받지 않아(Claude Code 2.1.345 의 `claude plugin validate --strict` 가 경고) `bin/fe-rail` · `bin/fe-rail.mjs` 를 없애고 실행기를 `cli/fe-rail.mjs` 로 두어 `node` 로 부릅니다. PATH 에 오르는 `fe-rail` 명령은 더 없습니다. 세션 시작 안내와 종료 훅은 절대경로를 적어 지시한 명령이 그대로 돌고, 스킬은 `<base directory>/../../cli/fe-rail.mjs` 를 `fe-test-author` · `fe-reviewer` 에 넘깁니다. eval 은 플러그인 루트에 `bin/` 이 있거나 에이전트 · 스킬 · 훅이 맨 `fe-rail verify-test` 를 부르면 실패합니다(CI 에는 claude CLI 가 없어 validate 가 돌지 않았습니다).
 
 ## 포함된 Agents
 

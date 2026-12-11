@@ -15,7 +15,7 @@
 | 두 갈래 공통 | 두 번째 종료는 막지 않는다. 마지막 답변에 `테스트 확인: 생략 — <이유>` 줄이 있으면 첫 종료도 막지 않는다(동작 변화 없음 · 작업 미완 · 사용자가 원치 않음) |
 | `fe-start` Phase 4.5 | 변경된 단위 테스트가 있으면 `fe-rail verify-test status` 로, 바뀐 제품 코드가 있으면 `fe-rail verify-test report --base <작업 시작 SHA>` 로 기록을 확인하고, 없으면 실행기를 돌려 결과를 검증 결과 객체(`kind: test-verify`)와 PR `## 테스트` 에 싣는다 |
 | `fe-test-author` `regression` 모드 | 결함을 고치며 테스트를 쓰면 실행기로 확인한다 |
-| 직접 | `fe-rail verify-test …` (Claude Code 의 Bash 도구 안에서는 PATH 에 있다. 일반 셸 · CI 는 `node <플러그인 경로>/bin/fe-rail.mjs …`) |
+| 직접 | `node <플러그인 경로>/cli/fe-rail.mjs verify-test …` (Claude Code 의 Bash 도구 · 일반 셸 · CI 모두 — PATH 명령이 아니다. 플러그인 `bin/` 은 claude.ai 가 받지 않아 쓰지 않는다(v1.23.1). 세션 시작 안내 · 종료 훅은 절대경로를 적어 지시한다) |
 
 훅이 막지 않는 경우: git 저장소가 아님 · 턴 시작 기록 없음 · 러너를 알 수 없음 · 테스트와 소스의 적용 관계를 알 수 없음 ·
 문서 · 지원 파일 · 설정 · 스타일 · 데이터 · 타입 선언만 바뀜 · 검증되지 않은 조합(§8 — 알림만, 패키지당 한 번) · 바뀐 테스트가 상한을 넘음(알림만) ·
@@ -24,6 +24,8 @@
 파일 분류만으로는 TSX 안의 순수 표현 변경(문구 · 클래스 이름)과 동작 변경을 가를 수 없다 — 그때는 생략 줄에 그 사유를 적는다.
 
 ## 2. 명령
+
+아래 `fe-rail` 은 `node <플러그인 경로>/cli/fe-rail.mjs` 의 줄임이다.
 
 ```
 fe-rail verify-test base   [--base <rev>] [--only <소스>]… [--test <케이스 전체 이름>]… [--expect <문자열>] [--intent <깨뜨린 동작>]

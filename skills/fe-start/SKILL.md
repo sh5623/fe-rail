@@ -80,7 +80,7 @@ Phase 0 요약을 보여준 뒤 AskUserQuestion 으로 진행 여부를 묻는�
 2. 타입 정의
 3. 커스텀 훅 작성
 4. 컴포넌트 구현
-5. 테스트 작성 — 기존 코드의 결함을 고치는 변경이면 `fe-test-author` 를 `regression` 모드로 위임해 회귀 테스트를 쓰고 **수정 전 코드에서 실제로 실패하는지** 실행기로 확인한다(`fe-rail verify-test` — 격리본에서만 바꾸고 작업 트리는 건드리지 않는다 · 상세는 이 스킬의 base directory 기준 `../../docs/test-verify.md`, 위임 시 그 절대경로를 넘긴다). 기존 테스트가 이미 그 동작을 지키고 있어 테스트를 고치지 않는 경우에도, 그 케이스를 `--test` 로 지정해 이번 변경을 깨뜨렸을 때 실패하는지 확인한다(같은 문서 §10 — 결함 수정은 `base --only`, 새 기능 · 섞인 수정은 `mutate`)
+5. 테스트 작성 — 기존 코드의 결함을 고치는 변경이면 `fe-test-author` 를 `regression` 모드로 위임해 회귀 테스트를 쓰고 **수정 전 코드에서 실제로 실패하는지** 실행기로 확인한다(`node <fe-rail.mjs> verify-test` — `<fe-rail.mjs>` 는 이 스킬의 base directory 기준 `../../cli/fe-rail.mjs` 절대경로(PATH 명령 아님) · 위임하는 `fe-test-author` · `fe-reviewer` 에도 넘긴다 · 격리본에서만 바꾸고 작업 트리는 건드리지 않는다 · 상세는 이 스킬의 base directory 기준 `../../docs/test-verify.md`, 위임 시 그 절대경로를 넘긴다). 기존 테스트가 이미 그 동작을 지키고 있어 테스트를 고치지 않는 경우에도, 그 케이스를 `--test` 로 지정해 이번 변경을 깨뜨렸을 때 실패하는지 확인한다(같은 문서 §10 — 결함 수정은 `base --only`, 새 기능 · 섞인 수정은 `mutate`)
 
 > 위 순서는 기본값이다. 레포의 모범 파일이 다른 순서를 쓰거나 프로젝트가 테스트를 먼저 쓰는 방식(TDD — `fe-test-author` 의 Red-Green)이면 그것을 따른다.
 
@@ -160,12 +160,12 @@ Phase 6-0 의 무거운 게이트)로 한다 (BLOCK 0 = "리뷰어가 그만 지
    - **자동 실행 항목** ← 타입·린트·단위 **전체**(검증 결과 객체의 트리 id 가 현재 코드와 같을 때만 Phase 3 결과 재사용, 다르면 재실행). 빌드·E2E 는 여기서 돌리지 않고 Phase 6-0 으로 넘긴다.
    - **회귀 테스트 확인(test-verify)** ← 이번 작업이 바꾼 단위 테스트 파일 · 제품 코드(JS·TS)가 있으면, 종료 훅과 **같은 판정 함수**로 기록을 본다 — 트리 id 를 따로 비교하지 않는다:
      ```bash
-     fe-rail verify-test status --json -- <바뀐 단위 테스트 파일…>     # 종료 코드 0 = 충족 · 3 = 미충족 (PATH 에 없으면 node <플러그인>/bin/fe-rail.mjs)
-     fe-rail verify-test report --base <작업 시작 SHA>                 # 바뀐 제품 코드마다 «깨뜨린 동작 → 케이스 → 관측값 → 판정» 또는 «미실행» · 미실행이면 종료 코드 3
+     node <fe-rail.mjs> verify-test status --json -- <바뀐 단위 테스트 파일…>     # 종료 코드 0 = 충족 · 3 = 미충족 (<fe-rail.mjs> = 이 스킬 base directory 기준 ../../cli/fe-rail.mjs)
+     node <fe-rail.mjs> verify-test report --base <작업 시작 SHA>                 # 바뀐 제품 코드마다 «깨뜨린 동작 → 케이스 → 관측값 → 판정» 또는 «미실행» · 미실행이면 종료 코드 3
      # 미충족 · 미실행이면 실행기를 돌린다(격리본에서만 바꾼다)
-     fe-rail verify-test base --base <작업 시작 SHA> -- <그 패키지의 바뀐 테스트 파일…>   # 바뀐 테스트 — 새 기능이라 «파일 로딩 실패 · 측정 불가» 면 mutate
-     fe-rail verify-test base --base <작업 시작 SHA> --only <소스> --test "<기존 케이스>" --intent "<깨뜨린 동작>" -- <테스트>   # 미실행 제품 코드(결함 수정)
-     fe-rail verify-test mutate --file <소스> --find "<원문>" --replace "<깨뜨린 내용>" --test "<케이스>" --intent "<깨뜨린 동작>" -- <테스트>   # 새 기능 · 섞인 수정
+     node <fe-rail.mjs> verify-test base --base <작업 시작 SHA> -- <그 패키지의 바뀐 테스트 파일…>   # 바뀐 테스트 — 새 기능이라 «파일 로딩 실패 · 측정 불가» 면 mutate
+     node <fe-rail.mjs> verify-test base --base <작업 시작 SHA> --only <소스> --test "<기존 케이스>" --intent "<깨뜨린 동작>" -- <테스트>   # 미실행 제품 코드(결함 수정)
+     node <fe-rail.mjs> verify-test mutate --file <소스> --find "<원문>" --replace "<깨뜨린 내용>" --test "<케이스>" --intent "<깨뜨린 동작>" -- <테스트>   # 새 기능 · 섞인 수정
      ```
      어떤 케이스로 무엇을 깨뜨릴지는 `../../docs/test-verify.md` §10(가드 제거 · 경계값 · 분기 목적지 등)을 따른다. 동작 변화가 없는 제품 코드(문구 · 표현 · 타입)는 «미실행 — 동작 변화 없음» 으로 사유를 남긴다.
      결과는 검증 결과 객체에 `kind: test-verify` 로 남긴다 — `status` = 검출 N · 미검출 N · 원인 미확인 N · 측정 불가 N(또는 «기록 없음»), 케이스마다 이름 · 판정 · 실패 메시지 · 사유, 부분 대조면 범위, 그리고 `report` 의 파일별 줄(미실행 파일 포함).
@@ -251,7 +251,7 @@ STOP 2 승인 뒤 커밋 전에 한 번만 돈다. 코드가 더 바뀌지 않�
    - 이미 push 된 브랜치에서 base 만 앞서 있으면 rebase 하지 않는다(공개 히스토리 재작성 = force push). 뒤처진 커밋 수만 기록하고 통합 검증은 PR(CI)에 맡긴다.
    - 원격이 없거나 fetch 가 실패하면 "동기화 생략(사유)" 로 기록하고 2 로 간다.
 2. **무거운 게이트 1회** — 동기화된 트리에서 돈다. 가져온 커밋이 있으면 코드가 바뀐 것이므로 타입·린트·단위도 이 트리에서 다시 돈다(트리 id 규칙).
-   회귀 테스트 확인도 같다 — 가져온 커밋이 있으면 `fe-rail verify-test status` 가 미충족이 되므로 `--base <동기화 대상 SHA>` 로 다시 돌린다
+   회귀 테스트 확인도 같다 — 가져온 커밋이 있으면 `node <fe-rail.mjs> verify-test status` 가 미충족이 되므로 `--base <동기화 대상 SHA>` 로 다시 돌린다
    (동기화 전 HEAD 를 기준으로 두면 가져온 상류 변경까지 «수정 전» 으로 되돌려 대조한다).
    **명령은 소비자 프로젝트가 정한다** — 소비자 CLAUDE.md·AGENTS.md 에 푸시 전(무거운) 게이트 명령이 선언돼 있으면 그것을 쓴다
    (변경→spec 매핑·preview 모드·앱 범위는 프로젝트가 더 잘 안다). 선언이 없으면 기본 선택기가 고른 명령, 곧 **전체 build + 전체 E2E** 다.

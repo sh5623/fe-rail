@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// [fe-rail] 명령 진입점. Claude Code 는 플러그인 bin/ 을 Bash 도구의 PATH 에 올린다.
-// 일반 셸 · CI 에서는 `node <플러그인 경로>/bin/fe-rail.mjs …` 로 직접 부른다.
+// [fe-rail] 명령 진입점 — `node <플러그인 경로>/cli/fe-rail.mjs …` 로 부른다(Claude Code 의 Bash 도구 · 일반 셸 · CI 모두).
+// bin/ 에 두지 않는다: Claude Code 는 bin/ 을 PATH 에 올리지만 claude.ai 는 bin/ 에 파일이 있는 플러그인을 받지 않는다.
 import path from 'node:path';
 import { stop, turnStart } from '../lib/test-verify/hook.mjs';
-import { DOC, PLUGIN_VERSION, UsageError, formatRecord, statusFor, verify } from '../lib/test-verify/verify.mjs';
+import { CLI, DOC, PLUGIN_VERSION, UsageError, formatRecord, statusFor, verify } from '../lib/test-verify/verify.mjs';
 import { toplevel } from '../lib/test-verify/git.mjs';
 import { formatReport, reportFor, reportIncomplete } from '../lib/test-verify/coverage.mjs';
 
-const HELP = `fe-rail ${PLUGIN_VERSION}
+const HELP = `fe-rail ${PLUGIN_VERSION} — 아래 «fe-rail» 은 node ${CLI}
 
   fe-rail verify-test base   [--base <rev>] [--only <소스>]… [--test <케이스 전체 이름>]… [--expect <문자열>] [--intent <깨뜨린 동작>]
                              [--cmd <명령 틀> [--format vitest|jest|exit-code]] [--json] [--keep] -- <테스트 파일>…

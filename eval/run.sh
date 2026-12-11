@@ -898,9 +898,16 @@ if command -v claude >/dev/null 2>&1; then
   # 플러그인 매니페스트 --strict (경고도 실패). v1.17.0 까지는 «루트 CLAUDE.md 는 소비자 컨텍스트로 로드되지
   # 않는다» 경고를 허용해 우회했으나, v1.18.0 에서 레포 컨텍스트를 .claude/CLAUDE.md 로 옮겨 경고 0 이 정상 상태다.
   pv=$(claude plugin validate "$ROOT" --strict 2>&1); pvrc=$?
-  if [ $pvrc -eq 0 ]; then ok "claude plugin validate --strict 통과(경고 0)"; else ng "claude plugin validate --strict 실패: $(printf '%s' "$pv" | tail -3)"; fi
+  if [ $pvrc -eq 0 ]; then ok "claude plugin validate --strict 통과(경고 0)"; else ng "claude plugin validate --strict 실패: $(printf '%s' "$pv" | sed -nE '/Found [0-9]+ (warning|error)/,/^Provides:/p' | grep '❯' | head -3)$(printf '%s' "$pv" | tail -1)"; fi
 else ok "claude CLI 없음 → plugin validate 스킵"; fi
 # ── 규칙 파일 도달성 (v1.18.0) — 루트 CLAUDE.md 금지 · docs/*.md 는 스킬이 읽고 에이전트에 경로로 넘긴다 ──
+# v1.23.1 — claude.ai 는 bin/ 에 파일이 있는 플러그인을 받지 않는다(plugin validate 경고 · Claude Code 는 로드).
+#   CI 에는 claude CLI 가 없어 위 validate 가 스킵되므로 결정적으로 고정한다. 실행기는 cli/fe-rail.mjs 를 node 로 부른다.
+if [ -e "$ROOT/bin" ]; then ng "플러그인 루트에 bin/ 존재 — claude.ai 가 받지 않는다(다른 폴더로 옮기고 경로로 실행할 것)"
+else ok "플러그인 루트에 bin/ 없음(실행기는 cli/fe-rail.mjs)"; fi
+_bare=$(grep -rnE '(^|[[:space:]`(])fe-rail verify-test' "$ROOT/agents" "$ROOT/skills" "$ROOT/hooks" "$ROOT/lib/test-verify/hook.mjs" 2>/dev/null | head -3)
+if [ -z "$_bare" ]; then ok "에이전트·스킬·훅이 실행기를 PATH 명령(fe-rail verify-test)이 아니라 경로(node <fe-rail.mjs>)로 부른다"
+else ng "PATH 에 없는 fe-rail 명령을 부르는 곳: $_bare"; fi
 if [ -e "$ROOT/CLAUDE.md" ]; then ng "플러그인 루트에 CLAUDE.md 존재 — 소비자 세션에 로드되지 않으면서 --strict 경고를 낸다(.claude/CLAUDE.md 로 옮길 것)"
 else ok "플러그인 루트에 CLAUDE.md 없음(레포 컨텍스트는 .claude/CLAUDE.md)"; fi
 bad=0

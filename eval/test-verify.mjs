@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(ROOT, 'bin', 'fe-rail.mjs');
+const BIN = path.join(ROOT, 'cli', 'fe-rail.mjs');
 const FIX = path.join(ROOT, 'eval', 'fixtures', 'test-verify');
 let PASS = 0;
 let FAIL = 0;
@@ -377,6 +377,13 @@ const Hk = repo('hook', {
   write(Hk, { 'src/price.test.js': '// CASE 기존 :: src/price.js :: rate\n// CASE 부가세 :: src/price.js :: rate=1.1\n' });
   const b1 = hook(Hk, 'stop', sid);
   check(blocked(b1) && /verify-test base --base [0-9a-f]{12} -- src\/price\.test\.js/.test(b1.out), 'test-verify 훅: 앞 턴의 미커밋 소스 + 이번 턴 테스트 → 막고 실행기 명령(--base 턴 시작 HEAD)을 지시', b1.out + b1.err);
+  {
+    // v1.23.1 — 실행기는 PATH 명령이 아니다(플러그인 bin/ 을 쓰지 않음). 지시한 명령은 실행기 절대경로로 시작해야 그대로 돈다.
+    const m = /node ('[^']+'|\S+) verify-test base --base/.exec(b1.out);
+    const cli = m && m[1].replace(/^'|'$/g, '');
+    check(cli === BIN && fs.existsSync(cli) && !/(^|[\s`])fe-rail verify-test/.test(b1.out),
+      'test-verify 훅: 지시한 명령이 실행기 절대경로(node <플러그인>/cli/fe-rail.mjs)로 시작한다 — PATH 의 fe-rail 에 기대지 않음', b1.out);
+  }
   check(!blocked(hook(Hk, 'stop', sid, { active: true })), 'test-verify 훅: 이미 한 번 막은 뒤의 재종료(stop_hook_active) → 막지 않음');
   const head = git(Hk, 'rev-parse', 'HEAD').out.trim();
   verify(Hk, ['base', '--base', head, '--', 'src/price.test.js']);
@@ -552,7 +559,7 @@ const P = repo('product', {
   const runner = fs.readFileSync(path.join(ROOT, 'eval/runner.mjs'), 'utf8');
   check(VERIFIED.every((v) => doc.includes(v.pinned) && doc.includes(`${v.runner === 'vitest' ? 'Vitest' : 'Jest'} ${v.major}`)) && /VERIFIED/.test(runner),
     'test-verify 자체 점검: 검증된 조합(VERIFIED)이 docs/test-verify.md 지원 표에 있고, eval/runner.mjs 가 그 목록으로 돈다');
-  const files = ['bin/fe-rail', 'bin/fe-rail.mjs', 'docs/test-verify.md', 'hooks/test-verify-turn.sh', 'hooks/test-verify-stop.sh', ...fs.readdirSync(path.join(ROOT, 'lib/test-verify')).map((n) => `lib/test-verify/${n}`)];
+  const files = ['cli/fe-rail.mjs', 'docs/test-verify.md', 'hooks/test-verify-turn.sh', 'hooks/test-verify-stop.sh', ...fs.readdirSync(path.join(ROOT, 'lib/test-verify')).map((n) => `lib/test-verify/${n}`)];
   // 고정 패턴은 개인 경로뿐이다. 특정 소비 프로젝트 · 조직 이름은 이 공개 코드에 적지 않고 FE_RAIL_EVAL_FORBIDDEN(쉼표 구분)으로 받는다.
   const words = (process.env.FE_RAIL_EVAL_FORBIDDEN || '').split(',').map((w) => w.trim()).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const forbid = new RegExp([String.raw`(?:^|[\s'"(])/(?:Users|home)/[A-Za-z0-9._-]+/`, ...words.map((w) => (/^\w+$/.test(w) ? `\\b${w}\\b` : w))].join('|'), 'i');
@@ -565,7 +572,7 @@ const P = repo('product', {
     'test-verify 자체 점검: fe-test-author regression 모드 · fe-reviewer 판별력 축 · fe-start(status · kind test-verify) 배선');
   const si = fs.readFileSync(path.join(ROOT, 'hooks/session-init.sh'), 'utf8');
   const hk = fs.readFileSync(path.join(ROOT, 'lib/test-verify/hook.mjs'), 'utf8');
-  check(/### 6\.1 /.test(doc) && /## 10\. /.test(doc) && /verify-test report/.test(doc) && /verify-test report/.test(fs_) && /verify-test report/.test(rv) && /verify-test report/.test(si) && /§10/.test(hk),
+  check(/### 6\.1 /.test(doc) && /## 10\. /.test(doc) && /verify-test report/.test(doc) && /verify-test report/.test(fs_) && /verify-test report/.test(rv) && /cli\/fe-rail\.mjs' verify-test"/.test(si) && /\$\{_FE_RUN\} report/.test(si) && /§10/.test(hk),
     'test-verify 자체 점검(v1.22.0): 덮임 정의(§6.1) · 변이 고르기(§10) 문서 · fe-start · fe-reviewer · session-init 의 report 배선 · 훅 메시지의 §10 참조');
 }
 

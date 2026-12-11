@@ -48,7 +48,7 @@ fe-rail/
 │   ├── fe-review/         ← 4축 코드 리뷰
 │   ├── fe-start/          ← 원스톱 자동화 (spec→PR) · scripts/gate-commands.mjs = 6-0 기본 build·E2E 명령 선택기(고르기만)
 │   └── fe-doc-sync/       ← 설치된 사용자 프로젝트 스캔 → 그 프로젝트의 CLAUDE.md·README.md 동기화
-├── bin/fe-rail(.mjs)       ← `fe-rail verify-test` 명령 (Claude Code 가 Bash 도구 PATH 에 올린다 · 일반 셸은 node bin/fe-rail.mjs)
+├── cli/fe-rail.mjs        ← `fe-rail verify-test` 실행기 — `node <플러그인>/cli/fe-rail.mjs` 로 부른다(PATH 명령 아님 · 훅은 절대경로로 지시 · 스킬은 base directory 기준 `../../cli/fe-rail.mjs` 를 에이전트 브리프로 넘김). 플러그인 루트에 `bin/` 을 두지 않는다 — claude.ai 가 `bin/` 에 파일이 있는 플러그인을 받지 않는다(`plugin validate` 경고 · eval self-lint)
 ├── lib/test-verify/       ← 실행기(격리본 · 분류 · 러너 실행 · 보고서 정규화 · 케이스 판정 · 기록 · 파일 단위 덮임 · report · 턴 · 훅) + Vitest 보고기 — node 단독(의존성 0)
 ├── eval/
 │   ├── run.sh             ← 회귀 eval (훅 동작·프로파일·self-lint, 결정적·CI용 · H 절 = test-verify.mjs)

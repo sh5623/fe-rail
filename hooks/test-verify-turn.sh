@@ -7,4 +7,4 @@
 _FE_PLIB="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/scripts/profile-lib.sh"
 [ -f "$_FE_PLIB" ] && . "$_FE_PLIB" && ! fe_hook_enabled "test-verify" "standard" && exit 0
 command -v node >/dev/null 2>&1 || exit 0
-exec node "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)/bin/fe-rail.mjs" hook turn-start
+exec node "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)/cli/fe-rail.mjs" hook turn-start
