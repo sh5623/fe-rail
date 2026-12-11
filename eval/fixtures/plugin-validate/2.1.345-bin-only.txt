@@ -1,0 +1,65 @@
+Validating marketplace manifest: /work/fe-rail/.claude-plugin/marketplace.json
+
+Validating plugin: /work/fe-rail/bin
+
+⚠ Found 1 warning:
+
+  ❯ bin: claude.ai refuses a plugin with files in its bin/ folder, though Claude Code loads it. To publish there, move the files to another folder and run them by path.
+
+Provides:
+
+  ❯ hooks: SessionStart command "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-init.sh\""
+  ❯ hooks: UserPromptSubmit command "\"${CLAUDE_PLUGIN_ROOT}/hooks/test-verify-turn.sh\""
+  ❯ hooks: PreToolUse Bash command "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\""
+  ❯ hooks: PreToolUse Write|Edit|MultiEdit command "\"${CLAUDE_PLUGIN_ROOT}/hooks/write-guard.sh\""
+  ❯ hooks: PreToolUse Write|Edit|MultiEdit command "\"${CLAUDE_PLUGIN_ROOT}/hooks/config-protection.sh\""
+  ❯ hooks: PreToolUse Read command "\"${CLAUDE_PLUGIN_ROOT}/hooks/read-guard.sh\""
+  ❯ hooks: PreToolUse Task|Agent command "\"${CLAUDE_PLUGIN_ROOT}/hooks/task-guard.sh\""
+  ❯ hooks: PostToolUse Edit|Write|MultiEdit command "\"${CLAUDE_PLUGIN_ROOT}/hooks/lint-fix.sh\""
+  ❯ hooks: PostToolUse Edit|Write|MultiEdit command "\"${CLAUDE_PLUGIN_ROOT}/hooks/nextjs-guard.sh\""
+  ❯ hooks: PostToolUse Edit|Write|MultiEdit command "\"${CLAUDE_PLUGIN_ROOT}/hooks/design-nudge.sh\""
+  ❯ hooks: Stop command "\"${CLAUDE_PLUGIN_ROOT}/hooks/quality-gate.sh\""
+  ❯ hooks: Stop command "\"${CLAUDE_PLUGIN_ROOT}/hooks/doc-sync-check.sh\""
+  ❯ hooks: Stop command "\"${CLAUDE_PLUGIN_ROOT}/hooks/test-verify-stop.sh\""
+  ❯ skills: fe-rail:fe-build
+  ❯ skills: fe-rail:fe-doc-sync
+  ❯ skills: fe-rail:fe-review
+  ❯ skills: fe-rail:fe-spec
+  ❯ skills: fe-rail:fe-start
+  ❯ agents: fe-rail:fe-a11y-auditor
+  ❯ agents: fe-rail:fe-analyst
+  ❯ agents: fe-rail:fe-architect
+  ❯ agents: fe-rail:fe-build-fixer
+  ❯ agents: fe-rail:fe-deck-reader
+  ❯ agents: fe-rail:fe-explorer
+  ❯ agents: fe-rail:fe-git-operator
+  ❯ agents: fe-rail:fe-perf-auditor
+  ❯ agents: fe-rail:fe-pr-author
+  ❯ agents: fe-rail:fe-refactor-advisor
+  ❯ agents: fe-rail:fe-researcher
+  ❯ agents: fe-rail:fe-reviewer
+  ❯ agents: fe-rail:fe-test-author
+  ❯ agents: fe-rail:fe-test-runner
+  ❯ agents: fe-rail:fe-vision
+  ❯ bin: fe-rail
+  ❯ bin: fe-rail.mjs
+
+Hosts not read for: hooks (5), skills (5), bin (2)
+Hosts not declared: list what these parts reach under "network.hosts" in plugin.json
+
+Plugin directory checks for /work/fe-rail. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+⚠ Found 1 plugin directory warning:
+
+  ❯ .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+    Fix: Add a square PNG to the plugin folder at .claude-plugin/icon.png, or set `icon` in plugin.json to the path of a square PNG or JPEG in the plugin: 512 to 2048 px on each side, under 2 MB. SVG and WebP are not accepted. That file may become the listing icon only once: the first time the plugin is saved or submitted in the developer portal. Adding or changing it later does not change the icon.
+
+About these checks:
+
+  ❯ This folder also holds a marketplace manifest. The plugin directory treats such a folder as a plugin, so these checks cover only the plugin in this folder. To check another plugin that the marketplace lists, run validate on that plugin's folder.
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+✘ Validation failed (--strict treats warnings as errors)
