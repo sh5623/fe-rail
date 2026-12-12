@@ -894,12 +894,108 @@ if command -v ruby >/dev/null 2>&1; then
   done
   [ $bad -eq 0 ] && ok "모든 agent/skill frontmatter 가 실제 YAML 파서(Psych)로 mapping 파싱됨"
 else ok "ruby 없음 → 실제 YAML 파싱 검사 스킵(정규식 검사만)"; fi
-if command -v claude >/dev/null 2>&1; then
-  # 플러그인 매니페스트 --strict (경고도 실패). v1.17.0 까지는 «루트 CLAUDE.md 는 소비자 컨텍스트로 로드되지
-  # 않는다» 경고를 허용해 우회했으나, v1.18.0 에서 레포 컨텍스트를 .claude/CLAUDE.md 로 옮겨 경고 0 이 정상 상태다.
+# 플러그인 매니페스트 --strict (경고도 실패). v1.17.0 까지는 «루트 CLAUDE.md 는 소비자 컨텍스트로 로드되지
+# 않는다» 경고를 허용해 우회했으나, v1.18.0 에서 레포 컨텍스트를 .claude/CLAUDE.md 로 옮겨 경고 0 이 정상 상태다.
+# v1.23.1: 허용하는 경고는 단 하나 — «claude.ai 는 bin/ 에 파일이 있는 플러그인을 받지 않는다»(Claude Code 2.1.345~).
+# fe-rail 은 Claude Code 전용이고 bin/ 이 `fe-rail` 명령을 Bash 도구 PATH 에 올리므로 일부러 둔다(.claude/CLAUDE.md).
+# 판정 pv_judge <rc> < 출력: 결과 행(pass · pass-bin · fail)을 첫 줄에, 근거(경고 · 오류 · 모르는 줄)를 다음 줄들에 쓴다.
+#   모르면 실패(fail closed). pass-bin 은 ① rc=1 이고 끝 줄이 «--strict 가 경고를 오류로 본다» ② 오류 0
+#   ③ 각 «Found N warning(s):» 의 N 과 그 아래 줄 수가 맞고 ④ 경고 줄이 전부 bin 경고 줄과 «글자 그대로» 같고
+#   ⑤ «Plugin directory checks for» 표시 앞 구간에 아는 꼴(Validating … · Found 머리글 · 들여쓴 ❯ · 4칸 이어쓰기 ·
+#   Provides: · Hosts not … · 빈 줄) 밖의 줄이 없고 ⑥ 표시 뒤 구간에 Found warning(s)/error(s) 머리글이 없을 때만.
+#   표시 뒤 구간은 CLI 스스로 결과를 바꾸지 않는다고 밝히는 디렉터리 점검이라 그 밖의 내용은 읽지 않는다.
+#   CLI 문구 · 순서가 바뀌면 조용히 통과하지 않고 실패한다 — 그때 견본을 새로 받아 이 판정을 다시 맞춘다.
+PV_BIN_WARN='  ❯ bin: claude.ai refuses a plugin with files in its bin/ folder, though Claude Code loads it. To publish there, move the files to another folder and run them by path.'
+pv_judge(){
+  awk -v rc="$1" -v bin="$PV_BIN_WARN" '
+    NF { last = $0 }
+    /^Plugin directory checks for / { after = 1; next }
+    after {
+      if ($0 ~ /^⚠ Found [0-9]+ warnings?:$/ || $0 ~ /^✘ Found [0-9]+ errors?:$/) { odd[++no] = "(표시 뒤 머리글) " $0 }
+      next
+    }
+    /^$/ { next }
+    /^⚠ Found [0-9]+ warnings?:$/ { mode = "w"; split($0, a, " "); want_w += a[3]; next }
+    /^✘ Found [0-9]+ errors?:$/   { mode = "e"; split($0, a, " "); want_e += a[3]; next }
+    /^Provides:$/ { mode = "p"; next }
+    /^Validating (plugin|plugin manifest|marketplace manifest): / { mode = ""; next }
+    /^Hosts not (read for|declared): / { mode = ""; next }
+    /^  ❯ / {
+      if (mode == "w") { nw++; lines[++n] = $0; if ($0 != bin) other++ }
+      else if (mode == "e") { ne++; lines[++n] = $0 }
+      else if (mode != "p") odd[++no] = "(머리글 없는 항목) " $0
+      next
+    }
+    /^    [^ ]/ { if (mode == "") odd[++no] = "(머리글 없는 이어쓰기) " $0; next }
+    { mode = "?"; odd[++no] = "(모르는 줄) " $0 }
+    END {
+      if (rc == 0) { print "pass"; exit }
+      ok = (rc == 1 && no == 0 && ne == 0 && want_e == 0 && nw > 0 && nw == want_w && other == 0 \
+            && last == "✘ Validation failed (--strict treats warnings as errors)")
+      print (ok ? "pass-bin" : "fail")
+      for (i = 1; i <= n; i++) print lines[i]
+      for (i = 1; i <= no; i++) print odd[i]
+      if (!ok) printf "(rc=%s · 경고 %d/%d · 오류 %d/%d) 끝 줄: %s\n", rc, nw, want_w, ne, want_e, last
+    }'
+}
+pv_report(){ # $1=라벨 · stdin=pv_judge 출력. 현재 셸에서 불러야 ok/ng 집계가 남는다(파이프 끝 `| pv_report` 금지 — 서브셸).
+  local v detail; v=$(cat); detail=$(printf '%s\n' "$v" | sed 1d)
+  case "$(printf '%s\n' "$v" | head -1)" in
+    pass)     ok "$1 통과(경고 0)" ;;
+    pass-bin) ok "$1 통과 — 허용한 경고 1종(bin/ · claude.ai 미지원 · Claude Code 전용이라 유지): $(printf '%s' "$detail" | sed 's/^ *❯ //' | head -1)" ;;
+    *)        ng "$1 실패:
+$detail" ;;
+  esac
+}
+pv_live(){ # PATH 의 claude 로 실제 검증 → 현재 셸 집계에 1건
+  local pv pvrc
   pv=$(claude plugin validate "$ROOT" --strict 2>&1); pvrc=$?
-  if [ $pvrc -eq 0 ]; then ok "claude plugin validate --strict 통과(경고 0)"; else ng "claude plugin validate --strict 실패: $(printf '%s' "$pv" | tail -3)"; fi
-else ok "claude CLI 없음 → plugin validate 스킵"; fi
+  pv_report "claude plugin validate --strict" <<<"$(printf '%s\n' "$pv" | pv_judge "$pvrc")"
+}
+if command -v claude >/dev/null 2>&1; then pv_live
+else ok "claude CLI 없음 → plugin validate 스킵(아래 판정 fixture · stub 사례는 CLI 없이 돈다)"; fi
+# 판정 fixture — 실제 CLI 2.1.345 출력 견본(경로만 /work/… 로 바꿈). CLI 가 없는 CI 에서도 판정 경계를 고정한다.
+PVF="$ROOT/eval/fixtures/plugin-validate"
+PVB="$PVF/2.1.345-bin-only.txt"
+pvj(){ pv_judge "$1" | head -1; } # stdin=출력
+[ "$(pvj 1 < "$PVB")" = pass-bin ] \
+  && ok "plugin validate 판정: bin/ 경고 하나뿐이면 통과(허용 · 기록)" || ng "plugin validate 판정: bin/ 경고만 있는 출력이 통과하지 않음: $(pv_judge 1 < "$PVB")"
+pvo=$(pv_judge 1 < "$PVF/2.1.345-bin-and-other-warning.txt")
+[ "$(printf '%s\n' "$pvo" | head -1)" = fail ] && printf '%s' "$pvo" | grep -q 'root: CLAUDE.md at the plugin root' \
+  && ok "plugin validate 판정: bin/ 경고 + 다른 경고 → 실패, 실패 사유에 그 경고 줄이 보임" || ng "plugin validate 판정: 다른 경고가 섞였는데 통과하거나 사유에 경고 줄이 없음: $pvo"
+pve=$(pv_judge 1 < "$PVF/2.1.345-errors.txt")
+[ "$(printf '%s\n' "$pve" | head -1)" = fail ] && printf '%s' "$pve" | grep -q 'name: Plugin name cannot contain spaces' \
+  && ok "plugin validate 판정: 오류가 있으면 bin/ 경고와 함께여도 실패, 사유에 오류 줄이 보임" || ng "plugin validate 판정: 오류 출력이 통과하거나 사유에 오류 줄이 없음: $pve"
+[ "$(sed 's/ (--strict treats warnings as errors)$//' "$PVB" | pvj 1)" = fail ] \
+  && ok "plugin validate 판정: 끝 줄이 «--strict 가 경고를 오류로 봄» 이 아니면(경고 밖 실패) bin/ 경고만 보여도 실패" || ng "plugin validate 판정: 경고 밖 실패를 bin/ 허용으로 통과시킴"
+[ "$(sed 's/^⚠ Found 1 warning:$/⚠ Found 2 warnings:/' "$PVB" | pvj 1)" = fail ] \
+  && [ "$(printf 'garbage\n' | pvj 1)" = fail ] && [ "$(printf '' | pvj 0)" = pass ] \
+  && ok "plugin validate 판정: 경고 수와 읽은 줄 수가 어긋나거나 읽을 수 없는 출력은 실패 · rc=0 은 통과" || ng "plugin validate 판정: 수 불일치 · 읽을 수 없는 출력 · rc=0 경계가 틀림"
+# 모르면 실패 — CLI 문구 · 순서가 바뀐 꼴(견본에 한 블록씩 끼움)이 bin/ 허용으로 새지 않는다
+pv_ins(){ # $1=이 줄 바로 앞에 끼움(정확히 같은 줄) · $2=끼울 글(awk -v 가 \n 을 줄바꿈으로 푼다) · stdin=견본
+  awk -v at="$1" -v blk="$2" '$0 == at { n = split(blk, b, "\n"); for (i = 1; i <= n; i++) print b[i] } { print }'
+}
+pvbad=""
+pv_expect(){ # $1=사례 이름 · $2=사유에 있어야 할 글 · stdin=pv_judge 출력 — 첫 줄 fail 이고 사유가 맞아야 한다
+  local v; v=$(cat)
+  [ "$(printf '%s\n' "$v" | head -1)" = fail ] && printf '%s\n' "$v" | grep -qF -- "$2" || pvbad="$pvbad [$1: $(printf '%s' "$v" | tr '\n' '|')]"
+}
+pv_expect 머리글변형 '(모르는 줄) ⚠ Found 1 warning in skills:' <<<"$(pv_ins 'Provides:' '⚠ Found 1 warning in skills:\n\n  ❯ skills: x is odd\n' < "$PVB" | pv_judge 1)"
+pv_expect 글머리변형 '(모르는 줄)   • skills: x is odd' <<<"$(pv_ins 'Provides:' '  • skills: x is odd\n' < "$PVB" | pv_judge 1)"
+pv_expect 표시뒤경고 '(표시 뒤 머리글) ⚠ Found 1 warning:' <<<"$(pv_ins 'The directory also runs a safety scan and a policy review that this command does not.' '⚠ Found 1 warning:\n\n  ❯ skills: x is odd\n' < "$PVB" | pv_judge 1)"
+pv_expect rc2 '(rc=2 ' <<<"$(pv_judge 2 < "$PVB")"
+pv_expect 다른bin경고 'also bin/x is not executable' <<<"$(sed 's#and run them by path\.$#and run them by path; also bin/x is not executable#' "$PVB" | pv_judge 1)"
+[ -z "$pvbad" ] && ok "plugin validate 판정: 모르면 실패(사유 표시) — 머리글 변형 · 글머리 변형 · 표시 뒤 경고 블록 · rc≠1 · 문구가 다른 bin 경고" \
+  || ng "plugin validate 판정: 모르는 꼴이 실패하지 않거나 사유가 다름:$pvbad"
+# 보고 경로 — stub claude 로 pv_live 를 현재 셸에서 돌려 집계에 실제로 1건이 들어가는지 본다(집계는 되돌린다)
+PVS="$TMP/pv-stub"; mkdir -p "$PVS"
+printf '#!/bin/sh\ncat "%s"\nexit "%s"\n' "$PVF/2.1.345-errors.txt" 1 > "$PVS/claude"; chmod +x "$PVS/claude"
+p0=$PASS f0=$FAIL; PATH="$PVS:$PATH" pv_live > "$PVS/err.log"; pd=$((PASS-p0)) fd=$((FAIL-f0)); PASS=$p0 FAIL=$f0
+printf '#!/bin/sh\ncat "%s"\nexit "%s"\n' "$PVB" 1 > "$PVS/claude"
+p0=$PASS f0=$FAIL; PATH="$PVS:$PATH" pv_live > "$PVS/bin.log"; pd2=$((PASS-p0)) fd2=$((FAIL-f0)); PASS=$p0 FAIL=$f0
+[ "$pd/$fd" = 0/1 ] && [ "$pd2/$fd2" = 1/0 ] && grep -q 'name: Plugin name cannot contain spaces' "$PVS/err.log" \
+  && ok "plugin validate 보고: stub(오류 · rc=1) → FAIL 1건 집계 · 사유에 오류 줄, stub(bin/ 만) → PASS 1건" \
+  || ng "plugin validate 보고: 판정이 집계에 들어가지 않음(오류 stub PASS+$pd FAIL+$fd · bin stub PASS+$pd2 FAIL+$fd2)"
 # ── 규칙 파일 도달성 (v1.18.0) — 루트 CLAUDE.md 금지 · docs/*.md 는 스킬이 읽고 에이전트에 경로로 넘긴다 ──
 if [ -e "$ROOT/CLAUDE.md" ]; then ng "플러그인 루트에 CLAUDE.md 존재 — 소비자 세션에 로드되지 않으면서 --strict 경고를 낸다(.claude/CLAUDE.md 로 옮길 것)"
 else ok "플러그인 루트에 CLAUDE.md 없음(레포 컨텍스트는 .claude/CLAUDE.md)"; fi
