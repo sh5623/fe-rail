@@ -1,0 +1,280 @@
+{
+ "format": "fe-rail-vitest/1",
+ "reason": "passed",
+ "unhandled": [],
+ "files": [
+  {
+   "file": "/tmp/fx/each.base.test.ts",
+   "state": "passed",
+   "errors": [],
+   "cases": [
+    {
+     "fullName": "새 문서 진입 — 실패 재시도 0 > 🔴 주문 목록(`orderList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "name": "🔴 주문 목록(`orderList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "새 문서 진입 — 실패 재시도 0 > 🔴 주문 상세 창(`orderDetailPopup` · 새 창 · 열 때마다 새 문서) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "name": "🔴 주문 상세 창(`orderDetailPopup` · 새 창 · 열 때마다 새 문서) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "새 문서 진입 — 실패 재시도 0 > 🔴 설문 목록(`surveyList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "name": "🔴 설문 목록(`surveyList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 본문 있는 5xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "본문 있는 5xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 본문 없는 5xx(길이 머리 0) → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "본문 없는 5xx(길이 머리 0) → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 사유 있는 4xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "사유 있는 4xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 빈 2xx(204) 는 진입 성공 그대로다",
+     "name": "빈 2xx(204) 는 진입 성공 그대로다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "'내려받기' — 요청 계약 > 경로를 그대로 보낸다",
+     "name": "경로를 그대로 보낸다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "'아주 긴 이름의 내려받기 경로 — 보고서 양식 전체(가로 · 세로 …' — 요청 계약 > 경로를 그대로 보낸다",
+     "name": "경로를 그대로 보낸다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "1 + 1 = 2",
+     "name": "1 + 1 = 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "2 + 3 = 5",
+     "name": "2 + 3 = 5",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "정가 은 1000원 이다",
+     "name": "정가 은 1000원 이다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "할인가 은 900원 이다",
+     "name": "할인가 은 900원 이다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "경우 0",
+     "name": "경우 0",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "경우 1",
+     "name": "경우 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "평범한 케이스",
+     "name": "평범한 케이스",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    }
+   ]
+  },
+  {
+   "file": "/tmp/fx/each.head.test.ts",
+   "state": "passed",
+   "errors": [],
+   "cases": [
+    {
+     "fullName": "새 문서 진입 — 실패 재시도 0 > 🔴 주문 목록(`orderList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "name": "🔴 주문 목록(`orderList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "새 문서 진입 — 실패 재시도 0 > 🔴 주문 상세 창(`orderDetailPopup` · 새 창 · 열 때마다 새 문서) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "name": "🔴 주문 상세 창(`orderDetailPopup` · 새 창 · 열 때마다 새 문서) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "새 문서 진입 — 실패 재시도 0 > 🔴 정책 주문(`policyOrder` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "name": "🔴 정책 주문(`policyOrder` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "새 문서 진입 — 실패 재시도 0 > 🔴 설문 목록(`surveyList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "name": "🔴 설문 목록(`surveyList` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 본문 있는 5xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "본문 있는 5xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 본문 없는 5xx(길이 머리 0) → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "본문 없는 5xx(길이 머리 0) → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 사유 있는 4xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "사유 있는 4xx → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 전송 불가 → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "전송 불가 → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 빈 2xx(204) 는 진입 성공 그대로다 → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "name": "빈 2xx(204) 는 진입 성공 그대로다 → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "진입 실패 줄 계단 · 재시도 0 > 빈 2xx(204) 는 진입 성공 그대로다",
+     "name": "빈 2xx(204) 는 진입 성공 그대로다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "'내려받기' — 요청 계약 > 경로를 그대로 보낸다",
+     "name": "경로를 그대로 보낸다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "'아주 긴 이름의 내려받기 경로 — 보고서 양식 전체(가로 · 세로 …' — 요청 계약 > 경로를 그대로 보낸다",
+     "name": "경로를 그대로 보낸다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "'미리보기' — 요청 계약 > 경로를 그대로 보낸다",
+     "name": "경로를 그대로 보낸다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "1 + 1 = 2",
+     "name": "1 + 1 = 2",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "2 + 3 = 5",
+     "name": "2 + 3 = 5",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "정가 은 1000원 입니다",
+     "name": "정가 은 1000원 입니다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "할인가 은 900원 입니다",
+     "name": "할인가 은 900원 입니다",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "경우 0",
+     "name": "경우 0",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "경우 1",
+     "name": "경우 1",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "평범한 케이스",
+     "name": "평범한 케이스",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    },
+    {
+     "fullName": "새 평범한 케이스",
+     "name": "새 평범한 케이스",
+     "location": null,
+     "state": "passed",
+     "errors": []
+    }
+   ]
+  }
+ ]
+}

@@ -182,6 +182,93 @@ console.log('━━━ H. 회귀 테스트 확인(test-verify) — 모델 없는
     'test-verify 보고서(Jest): «Test suite failed to run»(afterAll · 로딩 실패) = 파일 수준 오류');
 }
 
+// ── 새 케이스 추정 — 표 형식 테스트(it.each · test.each · describe.each) ──────────────
+// 실행 제목은 보간된 글자라 기준 원문에 그대로 없다. 기준의 제목 템플릿 · 표 값으로 손대지 않은 행을 가리는지(each-title.mjs).
+{
+  const { estimateNew } = await import(path.join(ROOT, 'lib/test-verify/judge.mjs'));
+  const { scanEachTitles } = await import(path.join(ROOT, 'lib/test-verify/each-title.mjs'));
+  const { normalize } = await import(path.join(ROOT, 'lib/test-verify/run.mjs'));
+  const C = (...full) => ({ cases: full.map((fullName) => ({ fullName, name: fullName.split(' > ').pop() })) });
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const ROWS = ["['정가', 1100, 1000]", "['할인가', 990, 900]", "['무료', 0, 0]"];
+  const table = (rows, { head = [], extra = [] } = {}) => [
+    "import { describe, expect, it } from 'vitest';",
+    ...head,
+    "describe('가격', () => {",
+    '  it.each([',
+    ...rows.map((r) => '    ' + r + ','),
+    "  ])('%s → 부가세 포함 %i', (_label, total, price) => {",
+    '    expect(total).toBeGreaterThanOrEqual(price);',
+    '  });',
+    "  it('기존 평범한 케이스', () => {",
+    '    expect(1).toBe(1);',
+    '  });',
+    ...extra,
+    '});',
+    '',
+  ].join('\n');
+  const base = table(ROWS);
+  const old3 = ['가격 > 정가 → 부가세 포함 1100', '가격 > 할인가 → 부가세 포함 990', '가격 > 무료 → 부가세 포함 0'];
+  const plain = '가격 > 기존 평범한 케이스';
+  check(same(estimateNew(C(...old3, plain), base), old3),
+    'test-verify 새 케이스 추정(재현 · 현재 원문 없이 = 종전 규칙): 템플릿 그대로인 표 3행을 전부 새 케이스로 센다');
+  check(same(estimateNew(C(...old3, plain), base, base), []), 'test-verify 새 케이스 추정(each): 표 3행 · 템플릿 그대로 → 새 케이스 없음');
+  const plus = table([...ROWS, "['반값', 550, 500]"], { extra: ["  it('새 평범한 케이스', () => {", '    expect(1100 + 0).toBe(1100);', '  });'] });
+  const half = '가격 > 반값 → 부가세 포함 550';
+  check(same(estimateNew(C(...old3, half, plain, '가격 > 새 평범한 케이스'), base, plus), [half, '가격 > 새 평범한 케이스']),
+    'test-verify 새 케이스 추정(each): 새 행 하나 → 그 행만(표 밖 새 줄에 같은 숫자가 있어도 기존 행은 기존)');
+  const two = (t) => ["import { expect, it } from 'vitest';",
+    "it.each([['정가', 1000], ['할인가', 900]])(" + t + ', (_l, p) => expect(p).toBeGreaterThan(0));',
+    "it.each([['서울'], ['부산']])('%s 배송비는 무료', (city) => expect(city).toBeTruthy());", ''].join('\n');
+  check(same(estimateNew(C('정가 은 1000원이다', '할인가 은 900원이다', '서울 배송비는 무료', '부산 배송비는 무료'), two("'%s 은 %i원'"), two("'%s 은 %i원이다'")),
+    ['정가 은 1000원이다', '할인가 은 900원이다']), 'test-verify 새 케이스 추정(each): 템플릿 문자열을 바꾸면 바뀐 표의 행만 새 케이스(다른 표는 그대로)');
+  const p0 = ["import { it } from 'vitest';", "it('하나', () => {});", "it('둘', () => {});", ''].join('\n');
+  const p1 = p0.replace("it('둘'", "it('셋', () => {});\nit('둘'");
+  check(same(estimateNew(C('하나', '둘', '셋'), p0, p1), ['셋']) && same(estimateNew(C('하나', '둘', '셋'), p0, p1), estimateNew(C('하나', '둘', '셋'), p0)),
+    'test-verify 새 케이스 추정: 일반 it(…) 는 종전과 같다(기준에 제목 글자가 없는 것만)');
+  // 반례(놓침 방향) — 진짜 새 행을 기존으로 보면 안 된다
+  const combo = '가격 > 할인가 → 부가세 포함 1100';
+  // 값을 나눈 기존 행(정가 · 1100 / 할인가 · 990)도 다시 요구한다 — 행 경계를 모르니 안전한 쪽(새 케이스)으로 기운다
+  check(same(estimateNew(C(...old3, combo), base, table([...ROWS, "['할인가', 1100, 1000]"])), [old3[0], old3[1], combo]),
+    'test-verify 새 케이스 추정(반례): 값마다 기준 표에 있던 글자라도 새로 더한 줄의 행 → 새 케이스(그 줄과 값을 나눈 기존 행도 다시 요구 · 나머지는 기존)');
+  const reuse = '가격 > 기존 평범한 케이스 → 부가세 포함 1';
+  check(same(estimateNew(C(...old3, reuse), base, table([...ROWS, "['기존 평범한 케이스', 1, 1]"])), [reuse]),
+    'test-verify 새 케이스 추정(반례): 기준 원문의 다른 제목 글자를 라벨로 쓴 새 행 → 새 케이스');
+  const k = ["const HALF = '반값';"];
+  check(same(estimateNew(C(...old3, half), table(ROWS, { head: k }), table([...ROWS, '[HALF, 550, 500]'], { head: k })), [half]),
+    'test-verify 새 케이스 추정(반례): 표 밖 상수(기준에 있던 글자)로 라벨을 단 새 행 → 새 케이스(값은 그 표에서 찾는다)');
+  const ds = (rows) => ["import { describe, expect, it } from 'vitest';", 'describe.each([', ...rows.map((r) => '  ' + r + ','),
+    "])('$name — 요청 계약', ({ path }) => {", "  it('경로를 그대로 보낸다', () => expect(path.startsWith('/')).toBe(true));", '});', ''].join('\n');
+  const dRows = ["{ name: '내려받기', path: '/download' }"];
+  const dCases = C("'내려받기' — 요청 계약 > 경로를 그대로 보낸다", "'미리보기' — 요청 계약 > 경로를 그대로 보낸다");
+  check(same(estimateNew(dCases, ds(dRows), ds([...dRows, "{ name: '미리보기', path: '/preview' }"])), ["'미리보기' — 요청 계약 > 경로를 그대로 보낸다"])
+    && same(estimateNew(dCases, ds(dRows), ds(dRows)), []) && same(estimateNew(dCases, ds(dRows)), []),
+    'test-verify 새 케이스 추정(describe.each): 표에 더한 행 아래 케이스만 새 케이스(종전 규칙은 끝 제목만 봐 놓쳤다) · 기존 행 아래는 그대로');
+  const ix = ["import { expect, it } from 'vitest';", "it.each([[1], [2]])('경우 %#', (n) => expect(n).toBeGreaterThan(0));", ''].join('\n');
+  check(same(estimateNew(C('경우 0', '경우 1'), ix, ix), ['경우 0', '경우 1']), 'test-verify 새 케이스 추정(한계): 위치 번호(%#)뿐인 제목은 행을 가를 수 없어 종전대로 새 케이스');
+  // 실제 Vitest 4.1.9 보고서(플러그인 보고기) · 소비 저장소에서 오독된 꼴을 일반 이름으로 옮긴 고정 픽스처(eval/fixtures/test-verify/each/)
+  const fx = (n) => fs.readFileSync(path.join(FIX, 'each', n), 'utf8');
+  const rep = normalize('vitest', { outJson: '/nonexistent', ourReport: path.join(FIX, 'each', 'vitest-4.1.9-each.json'), exec: { exitCode: 0, timedOut: false, output: '' }, copyRoots: ['/tmp/fx'] });
+  const got = estimateNew(rep.files.get('each.head.test.ts'), fx('each.base.test.ts'), fx('each.head.test.ts'));
+  const want = [
+    '새 문서 진입 — 실패 재시도 0 > 🔴 정책 주문(`policyOrder` · 문서 POST) — 실패 1회 = 요청 1 · 대조군 앱 기본 재시도로 요청 2',
+    '진입 실패 줄 계단 · 재시도 0 > 전송 불가 → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1',
+    '진입 실패 줄 계단 · 재시도 0 > 빈 2xx(204) 는 진입 성공 그대로다 → 실패 줄 계단 문구 · [확인] 잠금 · 요청 1',
+    "'미리보기' — 요청 계약 > 경로를 그대로 보낸다",
+    '정가 은 1000원 입니다',
+    '할인가 은 900원 입니다',
+    '경우 0',
+    '경우 1',
+    '새 평범한 케이스',
+  ];
+  check(rep.files.get('each.head.test.ts')?.cases.length === 21 && same(got, want),
+    'test-verify 새 케이스 추정(실제 Vitest 4.1.9 보고서 · 오독된 꼴 픽스처): 손대지 않은 표 행 · $name(따옴표 · …으로 잘림) · 태그드 템플릿 · 백틱 제목은 기존, 새 행 · 바뀐 템플릿 · describe.each 새 행 · 새 일반 케이스만 새 케이스', JSON.stringify(got));
+  check(estimateNew(rep.files.get('each.head.test.ts'), fx('each.base.test.ts')).length === 16, 'test-verify 새 케이스 추정(같은 픽스처 · 종전 규칙): 16개 — 손대지 않은 표 행 9개를 새 케이스로 셌다');
+  const scanned = scanEachTitles(fx('each.base.test.ts'));
+  check(scanned.length === 6 && scanned.every((s) => s.table) && scanned[0].table.includes('주문 목록') && scanned[4].table.startsWith('[') && scanned[3].table.startsWith('`'),
+    'test-verify each 제목 읽기: 표 자리 이름의 선언(타입 주석의 => 포함) · as const · 타입 인수 · 태그드 템플릿 · 백틱 제목에서 템플릿과 표 원문을 찾는다', JSON.stringify(scanned.map((s) => [s.kind, (s.table || '').slice(0, 12)])));
+}
+
 // ── 실행기 — 작업 트리 · 스테이징 보존, 판정, 기록 ─────────────────────────────
 const S = repo('single', {
   'package.json': JSON.stringify({ name: 'single', private: true, devDependencies: { vitest: '4.1.9' } }),
@@ -303,6 +390,60 @@ const S = repo('single', {
   check(verdicts(r2.json)['새 케이스'] === 'unmeasurable' && /종료 코드|오류/.test(r2.json.targets[0].reason), 'test-verify 판정: 실패 케이스 없이 러너가 비정상 종료하면 측정 불가', JSON.stringify(r2.json?.targets));
   const r3 = verify(F, ['base', '--cmd', 'grep -q extra src/r.js', '--', 'src/r.test.js']);
   check(r3.code === 0 && verdicts(r3.json)['(파일 전체 · 종료 코드)'] === 'unconfirmed', 'test-verify 종료 코드 방식: 현재 0 · 대조 1 = «결과 차이 있음 · 원인 미확인»(검출로 세지 않음)', r3.err || JSON.stringify(r3.json?.targets));
+}
+
+// ── 실행기 — 표 형식 테스트의 새 케이스 추정 · 추정 규칙 판 ─────────────────────────
+{
+  const { NEW_CASE_RULE } = await import(path.join(ROOT, 'lib/test-verify/judge.mjs'));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const tf = (rows) => [
+    ...rows.map(([l, t, needle]) => '// CASE 가격 > ' + l + ' → 부가세 포함 ' + t + ' :: src/price.js :: ' + needle),
+    "describe('가격', () => {",
+    '  it.each([',
+    ...rows.map(([l, t]) => "    ['" + l + "', " + t + '],'),
+    "  ])('%s → 부가세 포함 %i', (_label, total) => expect(total).toBeGreaterThanOrEqual(0));",
+    '});',
+    '',
+  ].join('\n');
+  const R3 = [['정가', 1100, 'rate'], ['할인가', 990, 'rate'], ['무료', 0, 'rate']];
+  const E = repo('each', {
+    'package.json': JSON.stringify({ name: 'each', private: true, devDependencies: { vitest: '4.1.9' } }),
+    'src/price.js': 'rate=1.0\n',
+    'src/price.test.js': tf(R3),
+  });
+  // 커밋 직후 같은 크기 · 같은 초에 고치면 verify 실행 뒤 treeId(ls-files -m)가 그 수정을 놓쳐 기록과 status 의 트리 id 가 갈린다
+  // (이 절과 무관한 기존 결함 · 재현됨 · 별도 과제) — 이 절은 표 형식 추정만 보려고 크기를 다르게 고친다
+  write(E, { 'src/price.js': 'rate=1.15\n', 'src/price.test.js': tf([...R3, ['반값', 550, 'rate=1.15']]) });
+  const VT = path.join(T, 'verify-tmp-each');
+  fs.mkdirSync(VT, { recursive: true });
+  const r = verify(E, ['base', '--', 'src/price.test.js'], { TMPDIR: VT });
+  const names = (r.json?.targets || []).map((t) => t.name);
+  check(r.code === 0 && same(names, ['가격 > 반값 → 부가세 포함 550']) && r.json.targets[0].verdict === 'detected' && r.json.newCaseRule === NEW_CASE_RULE,
+    'test-verify 실행기(each): --test 를 생략하면 표에 새로 더한 행만 추정 대상(손대지 않은 표 행은 기존) · 기록에 추정 규칙 판', r.err || JSON.stringify(r.json?.newCases));
+  const status = () => run(E, process.execPath, [BIN, 'verify-test', 'status', '--json', '--', 'src/price.test.js']);
+  const s0 = status();
+  check(s0.code === 0, 'test-verify status(each): 새 행만 확인한 기록으로 충족', s0.out + s0.err);
+  // 옛 규칙(판 없음)으로 잰 기록 — 같은 트리에서 표 행 전부를 새 케이스로 요구했다
+  const dir = path.join(E, '.git', 'fe-rail', 'verify', 'records');
+  const mine = fs.readdirSync(dir).filter((n) => n.endsWith('.json'));
+  const rec = JSON.parse(fs.readFileSync(path.join(dir, mine[0]), 'utf8'));
+  const { newCaseRule, ...old } = rec;
+  old.id = 'old-rule';
+  old.newCases = { 'src/price.test.js': [...R3, ['반값', 550]].map(([l, t]) => '가격 > ' + l + ' → 부가세 포함 ' + t) };
+  fs.writeFileSync(path.join(dir, '0000-old-rule.json'), JSON.stringify(old));
+  const s1 = status();
+  check(mine.length === 1 && newCaseRule === NEW_CASE_RULE && s1.code === 0,
+    'test-verify status(each): 옛 규칙 기록이 같은 트리에 남아도 새 규칙 기록의 추정만 요구(플러그인 갱신 뒤 다시 재면 풀림)', s1.out + s1.err);
+  fs.rmSync(path.join(dir, mine[0]));
+  const s2 = status();
+  const miss = (() => {
+    try {
+      return JSON.parse(s2.out)[0].perFile[0].missing;
+    } catch {
+      return null;
+    }
+  })();
+  check(s2.code === 3 && same(miss, old.newCases['src/price.test.js'].slice(0, 3)), 'test-verify status(each): 옛 규칙 기록만 있으면 종전 판정 그대로(손대지 않은 표 행 3개 = 확인 안 된 새 케이스 · 미충족)', s2.out + s2.err);
 }
 
 // ── 워크스페이스 — 적용 관계 · 격리 자기 점검 · 빌드 결과물 ─────────────────────
